@@ -929,7 +929,7 @@ function drawTrip(){
   arcs.push({a:HOME.ll,b:f,colors:['rgba(255,255,255,.05)','rgba(255,255,255,.6)'],w:0.25,dl:0.15,dg:0.1,t:5000,as:0.3,tip:'✈️ Sydney → '+t.stops[t.route[0]].n});
   arcs.push({a:l,b:HOME.ll,colors:['rgba(255,255,255,.05)','rgba(255,255,255,.6)'],w:0.25,dl:0.15,dg:0.1,t:5000,as:0.3,tip:'✈️ '+t.stops[t.route[t.route.length-1]].n+' → Sydney'});
   pts.push({lat:HOME.ll[0],lng:HOME.ll[1],color:'#fff',r:0.4,tip:'🏠 Sydney'});
-  actPoints().forEach(p=>{ if(activeAct && activeAct.ll===p.ll) return; pts.push({lat:p.ll[0],lng:p.ll[1],color:'#ffffff',r:0.16,alt:0.008,act:1,di:p.di,ai:p.ai,tip:actTip(p)}); });
+  actPoints().forEach(p=>{ if(activeAct && activeAct.ll===p.ll) return; pts.push({lat:p.ll[0],lng:p.ll[1],color:'#ffffff',r:0.3,alt:0.008,act:1,di:p.di,ai:p.ai,tip:actTip(p)}); });
   if(activeAct) pts.push({lat:activeAct.ll[0],lng:activeAct.ll[1],color:'#ffe08a',r:0.45,alt:0.03,tip:activeAct.n});
   world.pointsData(pts).labelsData(labels).arcsData(arcs);
 }
@@ -1032,7 +1032,7 @@ function renderTripPanel(t){
   panel.querySelectorAll('.day').forEach(d=>d.onclick=()=>focusStop(+d.dataset.s));
   panel.querySelectorAll('.ph').forEach(p=>p.onclick=()=>{focusAct(+p.dataset.di,+p.dataset.ai);const a=document.getElementById('a-'+p.dataset.k);if(a)setTimeout(()=>a.scrollIntoView({behavior:'smooth',block:'center'}),50);});
   panel.querySelectorAll('.act a').forEach(a=>a.onclick=e=>e.stopPropagation());
-  panel.querySelectorAll('.act').forEach(el=>el.onclick=e=>{ e.stopPropagation(); focusAct(+el.dataset.di,+el.dataset.ai); });
+  panel.querySelectorAll('.act').forEach(el=>el.onclick=e=>{ e.stopPropagation(); openAct(+el.dataset.di,+el.dataset.ai); });
   scroller.scrollTop=0;
 }
 
@@ -1206,7 +1206,7 @@ function drawFlat(fly){
     dot(HOME.ll,'#fff',5,'🏠 Sydney');
     t.stops.forEach((s,i)=>{ const on=activeStop===i; dot(S(s.ll,sh),on?'#fff':t.color,on?8:6,s.n,()=>focusStop(i));
       flatLabelData.push({ll:S(s.ll,sh),text:(order.indexOf(i)+1)+'. '+s.n,gap:55,force:on}); });
-    actPoints().forEach(p=>{ if(activeAct && activeAct.ll===p.ll) return; const ll=S(p.ll,sh); const m=L.circleMarker(ll,{radius:5,color:t.color,weight:2,fillColor:'#fff',fillOpacity:1}); m.bindTooltip(actTip(p),{direction:'top',offset:[0,-4]}); m.on('click',()=>openAct(p.di,p.ai)); flayer.addLayer(m); flatLabelData.push({ll,text:p.n,gap:60,minZoom:USE_LIVE()?11:5}); });
+    actPoints().forEach(p=>{ if(activeAct && activeAct.ll===p.ll) return; const ll=S(p.ll,sh); const m=L.circleMarker(ll,{radius:6,color:t.color,weight:2.5,fillColor:'#fff',fillOpacity:1,interactive:false}); const hit=L.circleMarker(ll,{radius:20,stroke:false,fillColor:'#fff',fillOpacity:0.01}); if(!('ontouchstart' in window)) hit.bindTooltip(actTip(p),{direction:'top',offset:[0,-10]}); hit.on('click',e=>{ L.DomEvent.stop(e); openAct(p.di,p.ai); }); flayer.addLayer(m); flayer.addLayer(hit); flatLabelData.push({ll,text:p.n,gap:60,minZoom:USE_LIVE()?11:5}); });
     if(activeAct){ const al=S(activeAct.ll,sh); flayer.addLayer(L.circleMarker(al,{radius:9,color:'#000',weight:2,fillColor:'#ffe08a',fillOpacity:1})); flatLabelData.unshift({ll:al,text:activeAct.n,force:1,gap:0,c:'#ffe08a',big:1}); }
     flatLabelData.sort((a,b)=>(b.force?1:0)-(a.force?1:0));
     if(fly && activeAct){ fmap.flyTo(S(activeAct.ll,sh),USE_LIVE()?15:6.5,{duration:1.2}); }
@@ -1232,6 +1232,7 @@ document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dat
   overview=function(){ _ov(); drawFlat(true); };
   focusStop=function(i){ _fs(i); drawFlat(true); }; }
 window.addEventListener('resize',()=>{ if(fmap) fmap.invalidateSize(); });
+document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; const q=document.getElementById('q'); if(q.value){ q.value=''; q.dispatchEvent(new Event('input')); q.blur(); return; } if(current) overview(); });
 
 /* ---------- Start ---------- */
 let startId=''; try{startId=location.hash.slice(1);}catch(e){}
