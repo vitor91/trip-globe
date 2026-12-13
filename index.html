@@ -834,11 +834,11 @@ const world = Globe({animateIn:true})(el)
   .pointLat(d=>d.lat).pointLng(d=>d.lng).pointColor(d=>d.color)
   .pointAltitude(d=>(d.alt||0.012)*sc()).pointRadius(d=>d.r*sc()).pointsMerge(false)
   .pointLabel(d=>d.tip)
-  .onPointClick(d=>d.trip && (current && current.id===d.trip ? focusStop(d.si) : selectTrip(d.trip)))
+  .onPointClick(d=>{ if(d.act) return openAct(d.di,d.ai); d.trip && (current && current.id===d.trip ? focusStop(d.si) : selectTrip(d.trip)); })
   .labelLat(d=>d.lat).labelLng(d=>d.lng).labelText(d=>d.text)
   .labelSize(d=>d.size).labelDotRadius(d=>d.dot).labelColor(d=>d.color)
   .labelResolution(2).labelAltitude(()=>0.013*sc())
-  .onLabelClick(d=>d.trip && (current && current.id===d.trip && d.si!=null ? focusStop(d.si) : selectTrip(d.trip)))
+  .onLabelClick(d=>{ if(d.act) return openAct(d.di,d.ai); d.trip && (current && current.id===d.trip && d.si!=null ? focusStop(d.si) : selectTrip(d.trip)); })
   .arcStartLat(d=>d.a[0]).arcStartLng(d=>d.a[1]).arcEndLat(d=>d.b[0]).arcEndLng(d=>d.b[1])
   .arcColor(d=>d.colors).arcStroke(d=>d.w*sc())
   .arcDashLength(d=>d.dl).arcDashGap(d=>d.dg).arcDashInitialGap(d=>d.ig||0).arcDashAnimateTime(d=>d.t)
@@ -929,10 +929,14 @@ function drawTrip(){
   arcs.push({a:HOME.ll,b:f,colors:['rgba(255,255,255,.05)','rgba(255,255,255,.6)'],w:0.25,dl:0.15,dg:0.1,t:5000,as:0.3,tip:'✈️ Sydney → '+t.stops[t.route[0]].n});
   arcs.push({a:l,b:HOME.ll,colors:['rgba(255,255,255,.05)','rgba(255,255,255,.6)'],w:0.25,dl:0.15,dg:0.1,t:5000,as:0.3,tip:'✈️ '+t.stops[t.route[t.route.length-1]].n+' → Sydney'});
   pts.push({lat:HOME.ll[0],lng:HOME.ll[1],color:'#fff',r:0.4,tip:'🏠 Sydney'});
+  actPoints().forEach(p=>{ if(activeAct && activeAct.ll===p.ll) return; pts.push({lat:p.ll[0],lng:p.ll[1],color:'#ffffff',r:0.16,alt:0.008,act:1,di:p.di,ai:p.ai,tip:actTip(p)}); });
   if(activeAct) pts.push({lat:activeAct.ll[0],lng:activeAct.ll[1],color:'#ffe08a',r:0.45,alt:0.03,tip:activeAct.n});
   world.pointsData(pts).labelsData(labels).arcsData(arcs);
 }
 
+function actPoints(){ if(!current) return []; const out=[]; (ACTS[current.id]||[]).forEach((acts,di)=>acts.forEach((a,ai)=>{ if(a[4]) out.push({di,ai,ll:a[4],n:a[0],k:a[3]}); })); return out; }
+function actTip(p){ const ph=PHOTOS[p.k]; return `<div style="text-align:center;max-width:160px">${ph?`<img src="${ph.img}" style="width:150px;height:100px;object-fit:cover;border-radius:6px;display:block;margin:0 auto 4px">`:''}${esc(p.n)}<br><small style="opacity:.7">Tap to zoom in</small></div>`; }
+function openAct(di,ai){ focusAct(di,ai); const a=(ACTS[current.id]||[])[di]; const el=a&&document.getElementById('a-'+a[ai][3]); if(el) setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),120); }
 function focusAct(di,ai){
   if(!current) return; const a=(ACTS[current.id]||[])[di][ai]; if(!a) return;
   const s=current.days[di].s, ll=a[4]||current.stops[s].ll;
@@ -954,6 +958,7 @@ function tripLabels(order){
     shown.push(s.ll);
     labels.push({lat:s.ll[0],lng:s.ll[1],text:(order.indexOf(i)+1)+'. '+plain(s.n),size:Math.max(alt*0.6,Math.min(0.22,alt*1.2))*(MOB?1.5:1)*(on?1.25:1),dot:0,color:on?'#fff':'rgba(255,255,255,.9)',trip:t.id,si:i});
   });
+  if(alt<0.3){ actPoints().forEach(p=>{ if(activeAct && activeAct.ll===p.ll) return; if(shown.some(o=>dist(o,p.ll)<alt*4)) return; shown.push(p.ll); labels.push({lat:p.ll[0],lng:p.ll[1],text:plain(p.n),size:Math.max(alt*0.45,Math.min(0.16,alt*0.9))*(MOB?1.4:1),dot:0,color:'rgba(255,255,255,.95)',act:1,di:p.di,ai:p.ai}); }); }
   if(activeAct){ labels.push({lat:activeAct.ll[0],lng:activeAct.ll[1],text:plain(activeAct.n),size:Math.max(alt*0.7,Math.min(0.26,alt*1.6))*(MOB?1.4:1),dot:0,color:'#ffe08a',trip:current.id}); }
   return labels;
 }
@@ -1016,7 +1021,7 @@ function renderTripPanel(t){
    </div>
    <h3 id="sec-hl">Highlights</h3>
    <ul class="hl">${t.highlights.map(h=>`<li class="${h[1]?'rare':''}">${h[0]}</li>`).join('')}</ul>
-   <h3>Itinerary · tap a day</h3>
+   <h3>Itinerary · tap a day or activity</h3>
    <div class="tl">${t.days.map((d,di)=>`<div class="day" id="d-${t.id}-${di}" data-s="${d.s}"><div class="dl">${d.d}</div><div class="dp">${d.p}</div><div class="dt">${d.t}</div>${actsHtml(t,di)}</div>`).join('')}</div>
    <h3 id="sec-food">Food to try</h3>
    <div class="food">${t.food.map(f=>`<span>${f}</span>`).join('')}</div>
@@ -1172,7 +1177,7 @@ function initFlat(){
 let flatLabelData=[], COUNTRY=[];
 function drawFlatLabels(){
   if(!fmap || !fmap._loaded) return; flabels.clearLayers(); const shown=[];
-  flatLabelData.forEach(l=>{ const p=fmap.latLngToContainerPoint(l.ll); if(!l.force && shown.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<l.gap)) return; shown.push(p);
+  flatLabelData.forEach(l=>{ if(l.minZoom && fmap.getZoom()<l.minZoom) return; const p=fmap.latLngToContainerPoint(l.ll); if(!l.force && shown.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<l.gap)) return; shown.push(p);
     flabels.addLayer(L.marker(l.ll,{interactive:false,icon:L.divIcon({className:'flab'+(l.big?' big':''),html:`<span style="color:${l.c||'#fff'}">${esc(l.text)}</span>`,iconSize:null,iconAnchor:[-8,8]})})); });
   const z=fmap.getZoom(); if(USE_LIVE() || z<2.5) return;
   const view=fmap.getBounds().pad(0.1), lim=z>=4?60:z>=3?30:14; let n=0;
@@ -1201,10 +1206,11 @@ function drawFlat(fly){
     dot(HOME.ll,'#fff',5,'🏠 Sydney');
     t.stops.forEach((s,i)=>{ const on=activeStop===i; dot(S(s.ll,sh),on?'#fff':t.color,on?8:6,s.n,()=>focusStop(i));
       flatLabelData.push({ll:S(s.ll,sh),text:(order.indexOf(i)+1)+'. '+s.n,gap:55,force:on}); });
+    actPoints().forEach(p=>{ if(activeAct && activeAct.ll===p.ll) return; const ll=S(p.ll,sh); const m=L.circleMarker(ll,{radius:5,color:t.color,weight:2,fillColor:'#fff',fillOpacity:1}); m.bindTooltip(actTip(p),{direction:'top',offset:[0,-4]}); m.on('click',()=>openAct(p.di,p.ai)); flayer.addLayer(m); flatLabelData.push({ll,text:p.n,gap:60,minZoom:USE_LIVE()?11:5}); });
     if(activeAct){ const al=S(activeAct.ll,sh); flayer.addLayer(L.circleMarker(al,{radius:9,color:'#000',weight:2,fillColor:'#ffe08a',fillOpacity:1})); flatLabelData.unshift({ll:al,text:activeAct.n,force:1,gap:0,c:'#ffe08a',big:1}); }
     flatLabelData.sort((a,b)=>(b.force?1:0)-(a.force?1:0));
     if(fly && activeAct){ fmap.flyTo(S(activeAct.ll,sh),USE_LIVE()?15:6.5,{duration:1.2}); }
-    else if(fly){ if(activeStop!=null){ const s=t.stops[activeStop]; fmap.flyTo(S(s.ll,sh),Math.max(fmap.getZoom(),USE_LIVE()?11:5),{duration:1}); }
+    else if(fly){ if(activeStop!=null){ const s=t.stops[activeStop]; fmap.flyTo(S(s.ll,sh),Math.max(fmap.getZoom(),USE_LIVE()?13:5),{duration:1}); }
       else fmap.flyToBounds(t.stops.map(s=>S(s.ll,sh)),{padding:[50,50],maxZoom:USE_LIVE()?12:6,duration:1}); }
   }
   setTimeout(drawFlatLabels, fly?1100:0);
