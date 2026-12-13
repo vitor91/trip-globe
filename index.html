@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Vitor's Trip Globe</title>
+<meta name="claude:search" content="An interactive 3D globe of planned trips. Pick a trip to fly to it, see animated routes between stops, and browse a day-by-day itinerary with a photo for each activity and links to book tours. Dark space theme with a photo-rich side panel; a personal travel planner and bucket-list map.">
+<style>
+:root{--bg:#05070d;--panel:rgba(12,16,28,.92);--line:rgba(255,255,255,.09);--txt:#e9edf5;--mut:#9aa4b8;--acc:#ffb347}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:radial-gradient(ellipse at 30% 20%,#101a33 0%,#05070d 60%);color:var(--txt);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+body:before{content:"";position:fixed;inset:0;background-image:radial-gradient(1px 1px at 10% 20%,#fff8,transparent),radial-gradient(1px 1px at 70% 80%,#fff6,transparent),radial-gradient(1px 1px at 40% 60%,#fff5,transparent),radial-gradient(1.5px 1.5px at 85% 15%,#fff9,transparent),radial-gradient(1px 1px at 25% 85%,#fff6,transparent),radial-gradient(1px 1px at 55% 30%,#fff4,transparent),radial-gradient(1px 1px at 92% 55%,#fff6,transparent),radial-gradient(1px 1px at 5% 50%,#fff5,transparent);background-size:400px 400px;pointer-events:none}
+#app{position:fixed;inset:0;display:flex}
+#globeWrap{position:relative;flex:1;min-width:0}
+#globe{position:absolute;inset:0}
+#top{position:absolute;top:0;left:0;right:0;padding:14px 16px 0;z-index:5;pointer-events:none}
+#top h1{font-size:20px;font-weight:700;letter-spacing:.3px;text-shadow:0 2px 12px #000}
+#top h1 span{color:var(--acc)}
+#top p{color:var(--mut);font-size:12.5px;margin-top:2px}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 10px;position:absolute;bottom:0;left:0;right:0;z-index:5;scrollbar-width:none}
+#chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:rgba(15,20,35,.8);backdrop-filter:blur(8px);color:var(--txt);padding:7px 12px;border-radius:999px;font-size:13px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px;transition:.2s}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chip.on{background:#fff;color:#111;border-color:#fff}
+#panel{width:430px;max-width:100%;background:var(--panel);backdrop-filter:blur(14px);border-left:1px solid var(--line);overflow-y:auto;z-index:6;-webkit-overflow-scrolling:touch}
+#panel::-webkit-scrollbar{width:6px}#panel::-webkit-scrollbar-thumb{background:#ffffff22;border-radius:3px}
+.pad{padding:18px 18px 28px}
+.back{background:none;border:none;color:var(--mut);font-size:13px;cursor:pointer;margin-bottom:10px;padding:4px 0}
+.back:hover{color:#fff}
+.hTitle{font-size:24px;font-weight:750;line-height:1.15;display:flex;gap:10px;align-items:center}
+.sub{color:var(--mut);margin-top:6px;font-size:14px}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.meta div{background:#ffffff08;border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+.meta b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--mut);font-weight:600;margin-bottom:2px}
+.meta span{font-size:13.5px}
+.meta .wide{grid-column:1/3}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);margin:22px 0 10px;font-weight:650}
+.gallery{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory;scrollbar-width:thin}
+.ph{flex:none;width:230px;height:150px;border-radius:14px;position:relative;overflow:hidden;scroll-snap-align:start;cursor:pointer;border:1px solid var(--line)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .5s}
+.ph img.ok{opacity:1}
+.ph .cap{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;background:linear-gradient(transparent,#000c);font-size:12.5px;font-weight:600}
+.btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{flex:1;min-width:120px;text-align:center;text-decoration:none;color:#fff;border:1px solid var(--line);background:#ffffff0d;padding:9px 10px;border-radius:10px;font-size:13px;font-weight:600}
+.btn:hover{background:#ffffff1a}
+.btn.yt{background:#c4302b33;border-color:#c4302b66}
+ul.hl{list-style:none}
+ul.hl li{padding:6px 0 6px 22px;position:relative;font-size:14px}
+ul.hl li:before{content:"✦";position:absolute;left:2px;color:var(--c,#ffb347)}
+ul.hl li.rare:before{content:"➕"; font-size:11px; top:8px}
+.tl{position:relative;padding-left:18px}
+.tl:before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--c),#ffffff10)}
+.day{position:relative;padding:8px 10px 10px;margin:0 0 6px;border-radius:10px;cursor:pointer;transition:.15s}
+.day:hover,.day.on{background:#ffffff0c}
+.day:before{content:"";position:absolute;left:-17px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--bg);border:2px solid var(--c)}
+.day .dl{font-size:11.5px;font-weight:700;color:var(--c);text-transform:uppercase;letter-spacing:.6px}
+.day .dp{font-weight:650;font-size:14.5px;margin:1px 0 2px}
+.day .dt{color:#c6cddb;font-size:13.5px}
+.acts{display:grid;gap:8px;margin-top:8px}
+.act{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:start;background:#ffffff07;border:1px solid var(--line);border-radius:12px;padding:7px}
+.act .pic{width:104px;height:78px;border-radius:9px;overflow:hidden;background:linear-gradient(135deg,var(--c),#0b1020);position:relative}
+.act .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.act b{display:block;font-size:13.5px;line-height:1.25;margin-bottom:5px}
+.links{display:flex;flex-wrap:wrap;gap:5px}
+.links a{font-size:11.5px;font-weight:650;text-decoration:none;color:#fff;padding:4px 8px;border-radius:7px;background:#ffffff12;border:1px solid var(--line)}
+.links a.g{background:#ff5533;border-color:#ff5533}
+.links a.a{background:#ff385c33;border-color:#ff385c88}
+.links a.y{background:#c4302b33;border-color:#c4302b88}
+.cr{display:block;font-size:10.5px;color:var(--mut);margin-top:5px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph img{opacity:1}
+#sbox{position:sticky;top:0;z-index:3;padding:12px 18px 10px;background:rgba(12,16,28,.97);border-bottom:1px solid var(--line);display:flex;gap:6px}
+#q{flex:1;min-width:0;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#ffffff0d;color:#fff;outline:none}
+#q:focus{border-color:var(--acc)}
+#qx{width:44px;border-radius:10px;border:1px solid var(--line);background:#ffffff0d;color:#fff;font-size:15px;cursor:pointer;display:none}
+.res{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#ffffff06;color:var(--txt);border-radius:12px;padding:10px 12px;margin-bottom:7px;cursor:pointer;font:inherit}
+.res:hover{background:#ffffff12}
+.res small{display:block;color:var(--mut);font-size:12px;margin-bottom:2px}
+.res span{font-size:13.5px}
+mark{background:#ffb34755;color:#fff;border-radius:3px;padding:0 1px}
+.flash{animation:fl 1.6s ease}
+@keyframes fl{0%,40%{box-shadow:0 0 0 2px var(--acc);background:#ffb34722}100%{box-shadow:none}}
+.price{display:inline-block;font-size:11.5px;font-weight:700;color:#111;background:var(--c);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.price.free{background:#ffffff22;color:#fff}
+.cost{background:#ffffff08;border:1px solid var(--line);border-radius:14px;padding:6px 14px}
+.cost div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.cost div:last-child{border-bottom:none}
+.cost div span:first-child{color:#c6cddb}
+.cost div b{white-space:nowrap}
+.cost .tot{font-size:15px}
+.cost .tot b{color:var(--c)}
+.cnote{font-size:11.5px;color:var(--mut);margin-top:6px}
+.status{display:flex;gap:8px;align-items:flex-start;margin:12px 0 0;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.4}
+.status.hold{background:#ff4d4d1f;border:1px solid #ff4d4d66}
+.status.caution{background:#ffb3471f;border:1px solid #ffb34766}
+.status a{color:#fff;font-weight:650}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.badge.hold{background:#ff4d4d;color:#fff}.badge.caution{background:#ffb347;color:#111}
+.wish{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;border:1px dashed #ffffff33;border-radius:14px;padding:10px;margin-bottom:9px;background:#ffffff05}
+.wish img{width:96px;height:96px;object-fit:cover;border-radius:10px}
+.wish b{display:block;font-size:14.5px}
+.wish p{font-size:12.5px;color:#c6cddb;margin-top:3px}
+#flat{position:absolute;inset:0;display:none;background:#0a1630;z-index:1}
+#mode{position:absolute;top:12px;right:14px;z-index:7;display:flex;background:rgba(15,20,35,.85);border:1px solid var(--line);border-radius:999px;padding:3px;backdrop-filter:blur(8px)}
+#mode button{border:0;background:none;color:#cfd6e4;font:600 13px/1 inherit;padding:9px 12px;border-radius:999px;cursor:pointer;min-height:36px}
+#mode button.on{background:#fff;color:#111}
+#spinbox{display:flex;align-items:center;gap:6px;color:#cfd6e4;font:600 13px/1 inherit;padding:0 12px 0 8px;cursor:pointer;border-left:1px solid var(--line);margin-left:2px}
+#spinbox input{width:18px;height:18px;accent-color:#ffb347;cursor:pointer}
+.leaflet-container{background:#0a1630;font:inherit}
+.leaflet-bottom.leaflet-right{bottom:58px}
+.flow{stroke-dasharray:7 7;animation:dash 1.1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-28}}
+.flab{white-space:nowrap;font:600 12px/1.2 -apple-system,Segoe UI,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}
+.flab.big{font-size:13.5px}
+.clab{white-space:nowrap;font:600 10.5px/1 -apple-system,Segoe UI,sans-serif;letter-spacing:.6px;text-transform:uppercase;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;pointer-events:none;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){.flow{animation:none}}
+.food{display:flex;flex-wrap:wrap;gap:6px}
+.food span{background:#ffffff0b;border:1px solid var(--line);padding:5px 10px;border-radius:999px;font-size:13px}
+.tips li{font-size:13.5px;color:#c6cddb;margin:0 0 6px 18px}
+.card{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:9px;cursor:pointer;background:#ffffff05;transition:.15s}
+.card:hover{background:#ffffff10;transform:translateX(2px)}
+.card .em{font-size:26px;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none}
+.card b{display:block;font-size:15px}
+.card small{color:var(--mut);font-size:12.5px}
+.legend{color:var(--mut);font-size:12.5px;margin-top:14px;line-height:1.6}
+.note{font-size:12px;color:var(--mut);margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.scene-tooltip{font:600 12px/1.3 -apple-system,Segoe UI,sans-serif!important;background:#000b;padding:4px 8px;border-radius:6px}
+@media (max-width:820px){
+  #app{flex-direction:column}
+  #globeWrap{flex:none;height:46vh}
+  #panel{width:100%;flex:1;border-left:none;border-top:1px solid var(--line);border-radius:18px 18px 0 0;margin-top:-14px}
+  #top h1{font-size:17px}
+  .ph{width:200px;height:130px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="globeWrap">
+    <div id="globe"></div><div id="flat"></div>
+    <div id="mode"><button data-m="globe">🌍 Globe</button><button data-m="map">🗺️ Map</button><label id="spinbox" title="Spin the globe"><input type="checkbox" id="spinchk"> Spin</label></div><div id="top"><h1>🌍 Vitor's <span>Trip Globe</span></h1><p>Tap a trip to fly there. The moving dashes show the direction of travel.</p></div>
+    <div id="chips"></div>
+  </div>
+  <aside id="panel"><div id="sbox"><input id="q" type="text" placeholder="🔍 Search trips, places, activities, food…" autocomplete="off"><button id="qx" aria-label="Clear">✕</button></div><div id="pbody"></div></aside>
+</div>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const EARTH = "earth.jpg";
+const LIVE = true;
+const B110 = null;
+const ESRI="https://server.arcgisonline.com/ArcGIS/rest/services/";
+const PHOTOS = {"thailand-warorot-market": {"img": "img/thailand-warorot-market.jpg", "page": "https://commons.wikimedia.org/wiki/File:Warorot_Market_01.jpg", "by": "Department of Tourism Thailand: LannaPhoto", "lic": "CC BY-SA 3.0"}, "thailand-wat-chedi-luang": {"img": "img/thailand-wat-chedi-luang.jpg", "page": "https://commons.wikimedia.org/wiki/File:%E0%B9%80%E0%B8%88%E0%B8%94%E0%B8%B5%E0%B8%A2%E0%B9%8C%E0%B8%AB%E0%B8%A5%E0%B8%A7%E0%B8%87.jpg", "by": "Kingkidton", "lic": "CC BY-SA 4.0"}, "thailand-wat-phra-singh": {"img": "img/thailand-wat-phra-singh.jpg", "page": "https://commons.wikimedia.org/wiki/File:Wat_Phra_Sing,_Chiang_Mai_(I).jpg", "by": "This Photo was taken by Supanut Arunoprayote.\n\nFeel free to ", "lic": "CC BY 4.0"}, "thailand-wat-phra-that-doi-suthep": {"img": "img/thailand-wat-phra-that-doi-suthep.jpg", "page": "https://commons.wikimedia.org/wiki/File:Wat_Phra_That_Doi_Suthep_-_Chiang_Mai.jpg", "by": "JJ Harrison (https://www.jjharrison.com.au/)", "lic": "CC BY-SA 3.0"}, "thailand-elephant-nature-park": {"img": "img/thailand-elephant-nature-park.jpg", "page": "https://commons.wikimedia.org/wiki/File:Navann_was_born_at_the_park_Oct_2012.jpg", "by": "Elemanxx", "lic": "CC BY 3.0"}, "thailand-doi-inthanon": {"img": "img/thailand-doi-inthanon.jpg", "page": "https://commons.wikimedia.org/wiki/File:Naphamethinidon,_Naphaphonphumisiri_near_summit_of_Doi_Inthanon.jpg", "by": "Lester Mathias Andersson", "lic": "CC BY-SA 3.0"}, "thailand-wachirathan-falls": {"img": "img/thailand-wachirathan-falls.jpg", "page": "https://commons.wikimedia.org/wiki/File:Wachirathan_Falls.jpg", "by": "KOSIN SUKHUM", "lic": "CC BY-SA 4.0"}, "thailand-yi-peng": {"img": "img/thailand-yi-peng.jpg", "page": "https://commons.wikimedia.org/wiki/File:LK_03_loy_krathong_yi_peng_san_sai.jpg", "by": "Takeaway", "lic": "CC BY-SA 3.0"}, "thailand-tha-phae-gate": {"img": "img/thailand-tha-phae-gate.jpg", "page": "https://commons.wikimedia.org/wiki/File:Chiang_Mai_-_East_gate_of_the_city_wall_-_0001.jpg", "by": "Stefan Fussan", "lic": "CC BY-SA 3.0"}, "thailand-khao-soi": {"img": "img/thailand-khao-soi.jpg", "page": "https://commons.wikimedia.org/wiki/File:Khao_Soi_Northern_Thai_food_%E0%B8%82%E0%B9%89%E0%B8%B2%E0%B8%A7%E0%B8%8B%E0%B8%AD%E0%B8%A2_%E0%B8%9C%E0%B8%B1%E0%B8%81%E0%B8%94%E0%B8%AD%E0%B8%87.jpg", "by": "Chainwit.", "lic": "CC BY-SA 4.0"}, "thailand-loy-krathong": {"img": "img/thailand-loy-krathong.jpg", "page": "https://commons.wikimedia.org/wiki/File:Thai_people_setting_their_candle-lit_krathongs_in_the_Ping_river_at_night_during_Loy_Krathong_2015-10_(22715933524).jpg", "by": "John Shedrick from Chiang Mai, Thailand", "lic": "CC BY 2.0"}, "thailand-bua-tong-waterfall-chiang-mai": {"img": "img/thailand-bua-tong-waterfall-chiang-mai.jpg", "page": "https://commons.wikimedia.org/wiki/File:%E0%B8%99%E0%B9%89%E0%B8%B3%E0%B8%95%E0%B8%81%E0%B8%AB%E0%B8%99%E0%B8%B6%E0%B9%88%E0%B8%87%E0%B9%80%E0%B8%AB%E0%B8%99%E0%B8%B5%E0%B8%A2%E0%B8%A7_%E0%B9%91_-_One_sticky_waterfall_1.jpg", "by": "Random username 083794703875938", "lic": "CC0"}, "thailand-wat-rong-khun": {"img": "img/thailand-wat-rong-khun.jpg", "page": "https://commons.wikimedia.org/wiki/File:Wat_Rong_Khun_-_Chiang_Rai.jpg", "by": "JJ Harrison (https://www.jjharrison.com.au/)", "lic": "CC BY-SA 3.0"}, "thailand-wat-rong-suea-ten": {"img": "img/thailand-wat-rong-suea-ten.jpg", "page": "https://commons.wikimedia.org/wiki/File:Chiang_Rai_Blue_Temple_%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%A3%E0%B9%88%E0%B8%AD%E0%B8%87%E0%B9%80%E0%B8%AA%E0%B8%B7%E0%B8%AD%E0%B9%80%E0%B8%95%E0%B9%89%E0%B8%99.jpg", "by": "Chainwit.", "lic": "CC BY-SA 4.0"}, "thailand-baan-dam-museum": {"img": "img/thailand-baan-dam-museum.jpg", "page": "https://commons.wikimedia.org/wiki/File:Muzeum_Baan_Dam,_nazywane_%E2%80%9ECzarnym_Domem%E2%80%9D_w_Chiang_Rai,_Tajlandia.jpg", "by": "Szwendam się", "lic": "CC BY-SA 4.0"}, "thailand-railay-beach": {"img": "img/thailand-railay-beach.jpg", "page": "https://commons.wikimedia.org/wiki/File:Railay_Beach_5.jpg", "by": "kallerna", "lic": "CC BY-SA 3.0"}, "thailand-phra-nang-beach-railay": {"img": "img/thailand-phra-nang-beach-railay.jpg", "page": "https://commons.wikimedia.org/wiki/File:Phra_Nang_beach_panorama_edit.jpg", "by": "kallerna", "lic": "CC BY-SA 3.0"}, "thailand-rock-climbing-railay": {"img": "img/thailand-rock-climbing-railay.jpg", "page": "https://commons.wikimedia.org/wiki/File:Extreme_At_Railay_(63650921).jpeg", "by": "Thitigul Kaewchingdoung", "lic": "CC BY 3.0"}, "thailand-ko-hong-krabi": {"img": "img/thailand-ko-hong-krabi.jpg", "page": "https://commons.wikimedia.org/wiki/File:16.Ko_Hong_Island_-_Andaman_Sea_-_Krabi_Province,_Thailand.jpg", "by": "Wolfgang Holzem", "lic": "CC BY-SA 4.0"}, "thailand-ko-phi-phi-don": {"img": "img/thailand-ko-phi-phi-don.jpg", "page": "https://commons.wikimedia.org/wiki/File:Isla_Ko_Phi_Phi_Don,_Tailandia,_2013-08-19,_DD_02.JPG", "by": "Diego Delso", "lic": "CC BY-SA 3.0"}, "thailand-maya-bay": {"img": "img/thailand-maya-bay.jpg", "page": "https://commons.wikimedia.org/wiki/File:Maya_Bay,_Thailand_by_Mike_Clegg_Photography.jpg", "by": "User:Mikecleggphoto from www.travelanddestinations.com", "lic": "CC BY-SA 4.0"}, "thailand-pileh-lagoon-phi-phi": {"img": "img/thailand-pileh-lagoon-phi-phi.jpg", "page": "https://commons.wikimedia.org/wiki/File:Isla_Phi_Phi_Lay,_Tailandia,_2013-08-19,_DD_04.JPG", "by": "Diego Delso", "lic": "CC BY-SA 3.0"}, "thailand-bamboo-island-phi-phi": {"img": "img/thailand-bamboo-island-phi-phi.jpg", "page": "https://commons.wikimedia.org/wiki/File:Thailand,_Pho-Phi,_Bamboo_Island_-_panoramio.jpg", "by": "Yuriy Surov", "lic": "CC BY 3.0"}, "thailand-phang-nga-bay": {"img": "img/thailand-phang-nga-bay.jpg", "page": "https://commons.wikimedia.org/wiki/File:Dramatic_karst_landscape_of_Phang_Nga_Bay,_Thailand.jpg", "by": "Vyacheslav Argenberg", "lic": "CC BY 4.0"}, "thailand-khao-phing-kan": {"img": "img/thailand-khao-phing-kan.jpg", "page": "https://commons.wikimedia.org/wiki/File:Isla_Tapu,_Phuket,_Tailandia,_2013-08-20,_DD_36.JPG", "by": "Diego Delso", "lic": "CC BY-SA 3.0"}, "thailand-mu-ko-similan-national-park": {"img": "img/thailand-mu-ko-similan-national-park.jpg", "page": "https://commons.wikimedia.org/wiki/File:Similan_Island_01_(MK).jpg", "by": "Mathias Krumbholz", "lic": "CC BY-SA 3.0"}, "thailand-khao-sok-national-park": {"img": "img/thailand-khao-sok-national-park.jpg", "page": "https://commons.wikimedia.org/wiki/File:1022_KhaoSokNationalPark_2.jpg", "by": "BerryJ", "lic": "CC BY-SA 4.0"}, "peru-miraflores-district-lima": {"img": "img/peru-miraflores-district-lima.jpg", "page": "https://commons.wikimedia.org/wiki/File:Miraflores_2023.jpg", "by": "Mojnsen", "lic": "CC BY-SA 4.0"}, "peru-ceviche": {"img": "img/peru-ceviche.jpg", "page": "https://commons.wikimedia.org/wiki/File:Cebiche_de_corvina.JPG", "by": "Picanteria karol", "lic": "CC BY-SA 4.0"}, "peru-plaza-de-armas-cusco": {"img": "img/peru-plaza-de-armas-cusco.jpg", "page": "https://commons.wikimedia.org/wiki/File:Plaza_de_Armas_-_Cusco.jpg", "by": "Joachim Pietsch\nderivative work: MrPanyGoff", "lic": "CC BY-SA 2.0"}, "peru-san-blas-cusco": {"img": "img/peru-san-blas-cusco.jpg", "page": "https://commons.wikimedia.org/wiki/File:Templo_de_San_Blas,_Cusco,_Per%C3%BA,_2015-07-31,_DD_64.JPG", "by": "Diego Delso", "lic": "CC BY-SA 4.0"}, "peru-pisac": {"img": "img/peru-pisac.jpg", "page": "https://commons.wikimedia.org/wiki/File:Pisac_-_panoramio_(2).jpg", "by": "Pavel Špindler", "lic": "CC BY 3.0"}, "peru-moray-inca-ruin": {"img": "img/peru-moray-inca-ruin.jpg", "page": "https://commons.wikimedia.org/wiki/File:Peru_-_Sacred_Valley_%26_Incan_Ruins_279_-_Moray_(8118174960).jpg", "by": "McKay Savage from London, UK", "lic": "CC BY 2.0"}, "peru-salineras-de-maras": {"img": "img/peru-salineras-de-maras.jpg", "page": "https://commons.wikimedia.org/wiki/File:Salineras_de_Maras,_Maras,_Per%C3%BA,_2015-07-30,_DD_12.JPG", "by": "Diego Delso", "lic": "CC BY-SA 4.0"}, "peru-ollantaytambo": {"img": "img/peru-ollantaytambo.jpg", "page": "https://commons.wikimedia.org/wiki/File:Ollantaytambo_-_Heiliges_Tal.jpg", "by": "FLASHPACKER TRAVELGUIDE", "lic": "CC BY-SA 2.0"}, "peru-perurail-vistadome": {"img": "img/peru-perurail-vistadome.jpg", "page": "https://commons.wikimedia.org/wiki/File:Perurail_Vistadome_car_in_Aguascalientes,_Per%C3%BA.jpg", "by": "", "lic": "CC BY 3.0"}, "peru-aguas-calientes-peru": {"img": "img/peru-aguas-calientes-peru.jpg", "page": "https://commons.wikimedia.org/wiki/File:Aguas_Calientes,_Cuzco,_Per%C3%BA,_2015-07-30,_DD_68.JPG", "by": "Diego Delso", "lic": "CC BY-SA 4.0"}, "peru-machu-picchu": {"img": "img/peru-machu-picchu.jpg", "page": "https://commons.wikimedia.org/wiki/File:Machu_Picchu,_2023_(012).jpg", "by": "Draceane", "lic": "CC BY-SA 4.0"}, "peru-huayna-picchu": {"img": "img/peru-huayna-picchu.jpg", "page": "https://commons.wikimedia.org/wiki/File:Peru_Machu_Picchu_Sunrise.jpg", "by": "Allard Schmidt (The Netherlands)", "lic": "Public domain"}, "peru-sacsayhuaman": {"img": "img/peru-sacsayhuaman.jpg", "page": "https://commons.wikimedia.org/wiki/File:Sacsayhuam%C3%A1n,_Cusco,_Per%C3%BA,_2015-07-31,_DD_27.JPG", "by": "Diego Delso", "lic": "CC BY-SA 4.0"}, "peru-mercado-san-pedro-cusco": {"img": "img/peru-mercado-san-pedro-cusco.jpg", "page": "https://commons.wikimedia.org/wiki/File:San_Pedro_Market.jpg", "by": "JustEMV", "lic": "CC BY-SA 4.0"}, "peru-pisco-sour": {"img": "img/peru-pisco-sour.jpg", "page": "https://commons.wikimedia.org/wiki/File:Pisco_sour_20100613b.JPG", "by": "Dtarazona", "lic": "CC BY-SA 4.0"}, "peru-vinicunca": {"img": "img/peru-vinicunca.jpg", "page": "https://commons.wikimedia.org/wiki/File:Monta%C3%B1aarcoirisperuabanto.jpg", "by": "Diego Aldrin Abanto Ricce", "lic": "CC BY-SA 4.0"}, "peru-red-valley-vinicunca": {"img": "img/peru-red-valley-vinicunca.jpg", "page": "https://commons.wikimedia.org/wiki/File:Red_valley.jpg", "by": "Havardtl", "lic": "CC BY 4.0"}, "peru-humantay-lake": {"img": "img/peru-humantay-lake.jpg", "page": "https://commons.wikimedia.org/wiki/File:Laguna_Humantay_view.jpg", "by": "Snow Writes", "lic": "CC BY 4.0"}, "peru-la-raya-pass-peru": {"img": "img/peru-la-raya-pass-peru.jpg", "page": "https://commons.wikimedia.org/wiki/File:La_Raya_Pass_(4335_m),_Peru_-_52390112902.jpg", "by": "Christoph Strässler", "lic": "CC BY-SA 2.0"}, "peru-uros-floating-islands-titicaca": {"img": "img/peru-uros-floating-islands-titicaca.jpg", "page": "https://commons.wikimedia.org/wiki/File:Islas_flotantes_de_los_Uros,_Lago_Titicaca,_Per%C3%BA,_2015-08-01,_DD_25.JPG", "by": "Diego Delso", "lic": "CC BY-SA 4.0"}, "peru-taquile": {"img": "img/peru-taquile.jpg", "page": "https://commons.wikimedia.org/wiki/File:Taquile_from_Amantani.jpg", "by": "Ingo Mehling", "lic": "CC BY-SA 4.0"}, "peru-copacabana-bolivia": {"img": "img/peru-copacabana-bolivia.jpg", "page": "https://commons.wikimedia.org/wiki/File:Copacabana,_Bolivia_at_sunset.jpg", "by": "EEJCC", "lic": "CC BY-SA 4.0"}, "peru-mi-teleferico": {"img": "img/peru-mi-teleferico.jpg", "page": "https://commons.wikimedia.org/wiki/File:L%C3%ADnea_Roja_de_Mi_Telef%C3%A9rico_en_La_Paz,_Bolivia.jpg", "by": "EEJCC", "lic": "CC BY-SA 4.0"}, "peru-uyuni-train-cemetery": {"img": "img/peru-uyuni-train-cemetery.jpg", "page": "https://commons.wikimedia.org/wiki/File:Uyuni_D%C3%A9cembre_2007_-_Cimeti%C3%A8re_de_Trains_1.jpg", "by": "Martin St-Amant", "lic": "CC BY 3.0"}, "peru-palacio-de-sal-uyuni-hotel": {"img": "img/peru-palacio-de-sal-uyuni-hotel.jpg", "page": "https://commons.wikimedia.org/wiki/File:Hotel_de_Sal,_Uyuni_2.jpg", "by": "Jduranboger", "lic": "CC BY-SA 3.0"}, "peru-salar-de-uyuni": {"img": "img/peru-salar-de-uyuni.jpg", "page": "https://commons.wikimedia.org/wiki/File:Salar_Uyuni_au01.jpg", "by": "Anouchka Unel", "lic": "FAL"}, "peru-incahuasi-island": {"img": "img/peru-incahuasi-island.jpg", "page": "https://commons.wikimedia.org/wiki/File:Isla_Incahuasi_Cactus_Gigantes_12.jpg", "by": "Karenrek", "lic": "CC BY-SA 4.0"}, "peru-laguna-colorada": {"img": "img/peru-laguna-colorada.jpg", "page": "https://commons.wikimedia.org/wiki/File:Laguna_Colorada_(15764090609).jpg", "by": "madras91", "lic": "CC BY 2.0"}, "peru-arbol-de-piedra-bolivia": {"img": "img/peru-arbol-de-piedra-bolivia.jpg", "page": "https://commons.wikimedia.org/wiki/File:%C3%81rbol_de_Piedra,_Desierto_de_Siloli,_Bolivia,_2016-02-03,_DD_03.JPG", "by": "Diego Delso", "lic": "CC BY-SA 4.0"}, "peru-sol-de-manana": {"img": "img/peru-sol-de-manana.jpg", "page": "https://commons.wikimedia.org/wiki/File:Sol_de_Ma%C3%B1ana_2018.jpg", "by": "kallerna", "lic": "CC BY-SA 4.0"}, "peru-laguna-verde-bolivia": {"img": "img/peru-laguna-verde-bolivia.jpg", "page": "https://commons.wikimedia.org/wiki/File:Licancabur_LagunaVerde.jpg", "by": "Albert Backer", "lic": "CC BY-SA 3.0"}, "peru-valle-de-la-luna-chile": {"img": "img/peru-valle-de-la-luna-chile.jpg", "page": "https://commons.wikimedia.org/wiki/File:Valle_della_Luna_01.jpg", "by": "Davide guallini", "lic": "CC BY-SA 3.0"}, "peru-atacama-desert-night-sky-stars": {"img": "img/peru-atacama-desert-night-sky-stars.jpg", "page": "https://commons.wikimedia.org/wiki/File:Dark_skies_above_the_Atacama_(dsc_46921001-cc).jpg", "by": "Carlos A. Durán/ESO", "lic": "CC BY 4.0"}, "brazil-iguazu-falls": {"img": "img/brazil-iguazu-falls.jpg", "page": "https://commons.wikimedia.org/wiki/File:Aerial_Foz_de_Igua%C3%A7u_26_Nov_2005.jpg", "by": "Mariordo (Mario Roberto Durán Ortiz)", "lic": "CC BY-SA 4.0"}, "brazil-garganta-del-diablo-iguazu": {"img": "img/brazil-garganta-del-diablo-iguazu.jpg", "page": "https://commons.wikimedia.org/wiki/File:Estaci%C3%B3n_Garganta_del_Diablo_(Cataratas_del_Iguaz%C3%BA),_nomenclador.JPG", "by": "Geogast", "lic": "CC BY 3.0"}, "brazil-macuco-safari-iguacu-boat": {"img": "img/brazil-macuco-safari-iguacu-boat.jpg", "page": "https://commons.wikimedia.org/wiki/File:Iguazu_Falls_from_the_boat.JPG", "by": "Landovb", "lic": "CC BY-SA 4.0"}, "brazil-parque-das-aves": {"img": "img/brazil-parque-das-aves.jpg", "page": "https://commons.wikimedia.org/wiki/File:Parque_das_Aves,_Foz_do_Iguacu,_Brazil-12Feb2011.jpg", "by": "Jorge Andrade from Rio de Janeiro, Brazil", "lic": "CC BY 2.0"}, "brazil-cachoeira-santa-barbara-cavalcante": {"img": "img/brazil-cachoeira-santa-barbara-cavalcante.jpg", "page": "https://commons.wikimedia.org/wiki/File:Cachoeira_Santa_B%C3%A1rbara_02.jpg", "by": "Michelly Matoss", "lic": "CC BY-SA 4.0"}, "brazil-vale-da-lua-alto-paraiso": {"img": "img/brazil-vale-da-lua-alto-paraiso.jpg", "page": "https://commons.wikimedia.org/wiki/File:Vale_da_Lua,_Chapada_dos_Veadeiros,_Goi%C3%A1s,_Brasil.JPG", "by": "Adelano Lázaro", "lic": "CC BY-SA 4.0"}, "brazil-chapada-dos-veadeiros-national-park": {"img": "img/brazil-chapada-dos-veadeiros-national-park.jpg", "page": "https://commons.wikimedia.org/wiki/File:ChapadaVeadeiros,_Alto_Paraiso_GO.jpg", "by": "MTur Destinos", "lic": "Public domain"}, "brazil-ver-o-peso": {"img": "img/brazil-ver-o-peso.jpg", "page": "https://commons.wikimedia.org/wiki/File:Ver-oPeso-Belem.jpg", "by": "Mauricio Mercer [2]", "lic": "CC BY-SA 2.0"}, "brazil-estacao-das-docas": {"img": "img/brazil-estacao-das-docas.jpg", "page": "https://commons.wikimedia.org/wiki/File:Brazil_Bel%C3%A9m_Las_Docas_02.jpg", "by": "Cayambe", "lic": "CC BY-SA 3.0"}, "brazil-ilha-do-combu-belem": {"img": "img/brazil-ilha-do-combu-belem.jpg", "page": "https://commons.wikimedia.org/wiki/File:Medical_team_transportation_boat_of_a_river_health_unit_on_Ilha_do_Comb%C3%BA_(Comb%C3%BA_Island),_Bel%C3%A9m,_Par%C3%A1,_Brazil.jpg", "by": "Pedro Matheus Ferreira Brito", "lic": "CC BY-SA 4.0"}, "brazil-lencois-maranhenses-national-park": {"img": "img/brazil-lencois-maranhenses-national-park.jpg", "page": "https://commons.wikimedia.org/wiki/File:Len%C3%A7%C3%B3is_Maranhenses_2018.jpg", "by": "Julius Dadalti", "lic": "CC BY-SA 4.0"}, "brazil-lagoa-azul-lencois-maranhenses": {"img": "img/brazil-lagoa-azul-lencois-maranhenses.jpg", "page": "https://commons.wikimedia.org/wiki/File:Mar2024._Len%C3%A7%C3%B3is_Maranhenses,_Maranh%C3%A3o,_Brazil_Lencois._Lagoa_Azul_starting_point_06.jpg", "by": "Ridiculopathy", "lic": "CC0"}, "brazil-rio-preguicas": {"img": "img/brazil-rio-preguicas.jpg", "page": "https://commons.wikimedia.org/wiki/File:Rio_Pregui%C3%A7as_no_Sobradinho.jpg", "by": "Esquilo", "lic": "CC BY-SA 3.0"}, "brazil-historic-centre-of-sao-luis": {"img": "img/brazil-historic-centre-of-sao-luis.jpg", "page": "https://commons.wikimedia.org/wiki/File:Rua_Portugal_S%C3%A3o_Lu%C3%ADs_Maranh%C3%A3o_2025-6047.jpg", "by": "Prburley", "lic": "CC BY 4.0"}, "india-chandni-chowk": {"img": "img/india-chandni-chowk.jpg", "page": "https://commons.wikimedia.org/wiki/File:Gurudwara_Sisganj_Sahib_Chandni_Chowk_19.jpg", "by": "Goutam1962", "lic": "CC BY-SA 4.0"}, "india-humayun-s-tomb": {"img": "img/india-humayun-s-tomb.jpg", "page": "https://commons.wikimedia.org/wiki/File:Tomb_of_Humayun,_Delhi.jpg", "by": "Muhammad Mahdi Karim", "lic": "GFDL 1.2"}, "india-qutb-minar": {"img": "img/india-qutb-minar.jpg", "page": "https://commons.wikimedia.org/wiki/File:Qutb_Minar_2022.jpg", "by": "Wasir kasab", "lic": "CC BY 4.0"}, "india-taj-mahal": {"img": "img/india-taj-mahal.jpg", "page": "https://commons.wikimedia.org/wiki/File:Taj_Mahal_(Edited).jpeg", "by": "Yann; edited by Jim Carter", "lic": "CC BY-SA 4.0"}, "india-agra-fort": {"img": "img/india-agra-fort.jpg", "page": "https://commons.wikimedia.org/wiki/File:Agra_Fort_2.jpg", "by": "Argha1812", "lic": "CC BY-SA 3.0"}, "india-mehtab-bagh": {"img": "img/india-mehtab-bagh.jpg", "page": "https://commons.wikimedia.org/wiki/File:Mehtab_Bagh_facing_Taj_Mahal.JPG", "by": "g.kaustav", "lic": "CC BY-SA 3.0"}, "india-fatehpur-sikri": {"img": "img/india-fatehpur-sikri.jpg", "page": "https://commons.wikimedia.org/wiki/File:Fatehput_Sikiri_Buland_Darwaza_gate_2010.jpg", "by": "Marcin Białek", "lic": "CC BY-SA 3.0"}, "india-amber-fort": {"img": "img/india-amber-fort.jpg", "page": "https://commons.wikimedia.org/wiki/File:20191219_Fort_Amber,_Amer,_Jaipur_0955_9481.jpg", "by": "Jakub Hałun", "lic": "CC BY-SA 4.0"}, "india-hawa-mahal": {"img": "img/india-hawa-mahal.jpg", "page": "https://commons.wikimedia.org/wiki/File:East_facade_Hawa_Mahal_Jaipur_from_ground_level_(July_2022)_-_img_01.jpg", "by": "Chainwit.", "lic": "CC BY-SA 4.0"}, "india-city-palace-jaipur": {"img": "img/india-city-palace-jaipur.jpg", "page": "https://commons.wikimedia.org/wiki/File:Chandra_Mahal,_City_Palace,_Jaipur,_20191218_0951_9043.jpg", "by": "Jakub Hałun", "lic": "CC BY-SA 4.0"}, "india-hot-air-balloon-jaipur": {"img": "img/india-hot-air-balloon-jaipur.jpg", "page": "https://commons.wikimedia.org/wiki/File:Hot_Air_Balloon_Ride_by_Sky_Waltz.jpg", "by": "Meeta", "lic": "Public domain"}, "india-sigiriya": {"img": "img/india-sigiriya.jpg", "page": "https://commons.wikimedia.org/wiki/File:Sigiriya_(141688197).jpeg", "by": "Wrobell", "lic": "CC BY-SA 3.0"}, "india-pidurangala-rock": {"img": "img/india-pidurangala-rock.jpg", "page": "https://commons.wikimedia.org/wiki/File:Pidurangala_Rock_depuis_Sigiriya_(1).jpg", "by": "Ji-Elle", "lic": "CC BY-SA 3.0"}, "india-dambulla-cave-temple": {"img": "img/india-dambulla-cave-temple.jpg", "page": "https://commons.wikimedia.org/wiki/File:Dambulla-buddhastupa.jpg", "by": "Lankapic", "lic": "CC BY 2.5"}, "india-temple-of-the-tooth": {"img": "img/india-temple-of-the-tooth.jpg", "page": "https://commons.wikimedia.org/wiki/File:SL_Kandy_asv2020-01_img33_Sacred_Tooth_Temple.jpg", "by": "A.Savin", "lic": "FAL"}, "india-royal-botanical-gardens-peradeniya": {"img": "img/india-royal-botanical-gardens-peradeniya.jpg", "page": "https://commons.wikimedia.org/wiki/File:Botanical_Garden_of_Peradeniya_03.jpg", "by": "Bernard Gagnon", "lic": "CC BY-SA 3.0"}, "india-kandyan-dance": {"img": "img/india-kandyan-dance.jpg", "page": "https://commons.wikimedia.org/wiki/File:Kandy_Dance_(6493011161).jpg", "by": "Arian Zwegers", "lic": "CC BY 2.0"}, "india-train-ella-sri-lanka-tea": {"img": "img/india-train-ella-sri-lanka-tea.jpg", "page": "https://commons.wikimedia.org/wiki/File:Sri_Lanka_Train.jpg", "by": "Philip Nalangan", "lic": "CC BY-SA 4.0"}, "india-nine-arch-bridge": {"img": "img/india-nine-arch-bridge.jpg", "page": "https://commons.wikimedia.org/wiki/File:The_Nine_Arches_Bridge.jpg", "by": "MichaelJames2468", "lic": "CC BY-SA 4.0"}, "india-little-adam-s-peak-ella": {"img": "img/india-little-adam-s-peak-ella.jpg", "page": "https://commons.wikimedia.org/wiki/File:Hike_to_Little_Adam%27s_Peak_-_Ella_Rock.jpg", "by": "Ankur Panchbudhe", "lic": "CC BY 2.0"}, "india-ravana-falls": {"img": "img/india-ravana-falls.jpg", "page": "https://commons.wikimedia.org/wiki/File:SL_Ella_asv2020-01_img01_Ravana_Falls.jpg", "by": "A.Savin", "lic": "FAL"}, "india-yala-national-park": {"img": "img/india-yala-national-park.jpg", "page": "https://commons.wikimedia.org/wiki/File:Yala_Beach.jpg", "by": "Ranmith Welikala", "lic": "CC BY-SA 4.0"}, "india-blue-whale-mirissa": {"img": "img/india-blue-whale-mirissa.jpg", "page": "https://commons.wikimedia.org/wiki/File:Mirissa,_whale_watching,_blue_whale_(6918166357).jpg", "by": "Arian Zwegers", "lic": "CC BY 2.0"}, "india-coconut-tree-hill-mirissa": {"img": "img/india-coconut-tree-hill-mirissa.jpg", "page": "https://commons.wikimedia.org/wiki/File:View_from_Coconut_Tree_Hill_to_Mirissa_in_March.jpg", "by": "Alexey Komarov", "lic": "CC BY-SA 4.0"}, "india-galle-fort": {"img": "img/india-galle-fort.jpg", "page": "https://commons.wikimedia.org/wiki/File:Galle_Fort.jpg", "by": "Rovin Shanila", "lic": "CC BY-SA 4.0"}, "india-galle-face-green": {"img": "img/india-galle-face-green.jpg", "page": "https://commons.wikimedia.org/wiki/File:Colombo_-_Galle_Face.jpg", "by": "Mayakaru at English Wikipedia", "lic": "CC BY 3.0"}, "egypt-giza-pyramid-complex": {"img": "img/egypt-giza-pyramid-complex.jpg", "page": "https://commons.wikimedia.org/wiki/File:Pyramids_of_the_Giza_Necropolis.jpg", "by": "KennyOMG", "lic": "CC BY-SA 4.0"}, "egypt-great-sphinx-of-giza": {"img": "img/egypt-great-sphinx-of-giza.jpg", "page": "https://commons.wikimedia.org/wiki/File:Sphinx_with_the_third_pyramid.jpg", "by": "Hesham Ebaid", "lic": "CC0"}, "egypt-grand-egyptian-museum": {"img": "img/egypt-grand-egyptian-museum.jpg", "page": "https://commons.wikimedia.org/wiki/File:Ptolemy_IX_reliefs_housed_at_the_GEM_02.jpg", "by": "Sohilaali869", "lic": "CC BY-SA 4.0"}, "egypt-khan-el-khalili": {"img": "img/egypt-khan-el-khalili.jpg", "page": "https://commons.wikimedia.org/wiki/File:%D8%AE%D8%A7%D9%86_%D8%A7%D9%84%D8%AE%D9%84%D9%8A%D9%84%D9%8A_1.jpg", "by": "Heba otefy", "lic": "CC BY-SA 4.0"}, "egypt-philae": {"img": "img/egypt-philae.jpg", "page": "https://commons.wikimedia.org/wiki/File:1977_bis_1980_wurde_die_Tempel_auf_der_Insel_Philae_auf_die_h%C3%B6her_gelegene_Insel_Agilka_versetzt._01.jpg", "by": "Holger Uwe Schmitt", "lic": "CC BY-SA 4.0"}, "egypt-felucca": {"img": "img/egypt-felucca.jpg", "page": "https://commons.wikimedia.org/wiki/File:Felucca_R02.jpg", "by": "Marc Ryckaert (MJJR)", "lic": "CC BY 3.0"}, "egypt-nubian-village-aswan": {"img": "img/egypt-nubian-village-aswan.jpg", "page": "https://commons.wikimedia.org/wiki/File:Mosque_in_the_Nubian_Village_at_Aswan_-_panoramio.jpg", "by": "David Broad", "lic": "CC BY 3.0"}, "egypt-abu-simbel": {"img": "img/egypt-abu-simbel.jpg", "page": "https://commons.wikimedia.org/wiki/File:Ramsis,_Aswan_Governorate,_Egypt_-_panoramio.jpg", "by": "youssef_alam", "lic": "CC BY 3.0"}, "egypt-temple-of-kom-ombo": {"img": "img/egypt-temple-of-kom-ombo.jpg", "page": "https://commons.wikimedia.org/wiki/File:Kom_Ombo_Portal_04.jpg", "by": "Olaf Tausch", "lic": "CC BY 3.0"}, "egypt-temple-of-edfu": {"img": "img/egypt-temple-of-edfu.jpg", "page": "https://commons.wikimedia.org/wiki/File:Temple_Edfou_Egypte.jpg", "by": "Patrick.reb", "lic": "CC BY-SA 3.0"}, "egypt-hot-air-balloon-luxor": {"img": "img/egypt-hot-air-balloon-luxor.jpg", "page": "https://commons.wikimedia.org/wiki/File:Balloon_over_Luxor_-_Egypt_denoised.jpg", "by": "Balloon_over_Luxor_-_Egypt.jpg: Marcosleal\nderivative work: ", "lic": "CC BY-SA 3.0"}, "egypt-valley-of-the-kings": {"img": "img/egypt-valley-of-the-kings.jpg", "page": "https://commons.wikimedia.org/wiki/File:Luxor,_Tal_der_K%C3%B6nige_(1995,_860x605).jpg", "by": "Fotograf/Photographer: Peter J. Bubenik (1995)", "lic": "CC BY-SA 2.0"}, "egypt-karnak": {"img": "img/egypt-karnak.jpg", "page": "https://commons.wikimedia.org/wiki/File:Temple_de_Louxor_68.jpg", "by": "René Hourdry", "lic": "CC BY-SA 4.0"}, "egypt-giftun-island-hurghada": {"img": "img/egypt-giftun-island-hurghada.jpg", "page": "https://commons.wikimedia.org/wiki/File:Giftun_island,_Hurghada._Egypt,_%E5%9F%83%E5%8F%8A.jpg", "by": "cattan2011", "lic": "CC BY 2.0"}, "egypt-red-sea-coral-reef-hurghada": {"img": "img/egypt-red-sea-coral-reef-hurghada.jpg", "page": "https://commons.wikimedia.org/wiki/File:Coral_reefs_in_the_Red_Sea.jpg", "by": "kallerna", "lic": "CC BY-SA 3.0"}, "egypt-amman-citadel": {"img": "img/egypt-amman-citadel.jpg", "page": "https://commons.wikimedia.org/wiki/File:Amman_Citadel.jpg", "by": "David Bjorgen", "lic": "CC BY 2.5"}, "egypt-roman-theatre-amman": {"img": "img/egypt-roman-theatre-amman.jpg", "page": "https://commons.wikimedia.org/wiki/File:Roman_theater_of_Amman_01.jpg", "by": "Bernard Gagnon", "lic": "CC BY-SA 4.0"}, "egypt-rainbow-street": {"img": "img/egypt-rainbow-street.jpg", "page": "https://commons.wikimedia.org/wiki/File:Rainbow_Road,_Amman.jpg", "by": "miiika", "lic": "CC BY-SA 4.0"}, "egypt-dead-sea": {"img": "img/egypt-dead-sea.jpg", "page": "https://commons.wikimedia.org/wiki/File:Dead_Sea_beach_00.JPG", "by": "لا روسا", "lic": "CC BY-SA 4.0"}, "egypt-al-khazneh": {"img": "img/egypt-al-khazneh.jpg", "page": "https://commons.wikimedia.org/wiki/File:Al_khazneh.jpg", "by": "Susanahajer", "lic": "CC BY-SA 3.0"}, "egypt-ad-deir": {"img": "img/egypt-ad-deir.jpg", "page": "https://commons.wikimedia.org/wiki/File:Al_Deir_Petra.JPG", "by": "Azurfrog", "lic": "CC BY-SA 3.0"}, "egypt-petra-by-night-candles": {"img": "img/egypt-petra-by-night-candles.jpg", "page": "https://commons.wikimedia.org/wiki/File:Petra_by_Night_-_Candles.jpg", "by": "krebsmaus07", "lic": "CC BY 2.0"}, "egypt-wadi-rum": {"img": "img/egypt-wadi-rum.jpg", "page": "https://commons.wikimedia.org/wiki/File:Mountain_in_Wadi_Rum,_Jordan.jpg", "by": "Daniel Case", "lic": "CC BY-SA 3.0"}, "egypt-wadi-rum-bubble-tent": {"img": "img/egypt-wadi-rum-bubble-tent.jpg", "page": "https://commons.wikimedia.org/wiki/File:Wadi_Rum_BW_20.JPG", "by": "Berthold Werner", "lic": "CC BY-SA 3.0"}, "safari-mount-meru-tanzania": {"img": "img/safari-mount-meru-tanzania.jpg", "page": "https://commons.wikimedia.org/wiki/File:Mount_meru_with_snow,_Arusha_Region,_Tanzania.jpg", "by": "Khalidsalewa", "lic": "CC BY-SA 4.0"}, "safari-tarangire-national-park": {"img": "img/safari-tarangire-national-park.jpg", "page": "https://commons.wikimedia.org/wiki/File:Tarangine_(62).jpg", "by": "xorge", "lic": "CC BY-SA 2.0"}, "safari-serengeti-national-park": {"img": "img/safari-serengeti-national-park.jpg", "page": "https://commons.wikimedia.org/wiki/File:Serengeti-Landscape-2012.JPG", "by": "Bjørn Christian Tørrissen", "lic": "CC BY-SA 3.0"}, "safari-hot-air-balloon-serengeti": {"img": "img/safari-hot-air-balloon-serengeti.jpg", "page": "https://commons.wikimedia.org/wiki/File:Burners_Balloon_5H-MYK_Serengeti_Nov26_A7R_07180.jpg", "by": "This Photo was taken by Timothy A. Gonsalves.  Feel free to ", "lic": "CC BY-SA 4.0"}, "safari-wildebeest-crossing-mara-river": {"img": "img/safari-wildebeest-crossing-mara-river.jpg", "page": "https://commons.wikimedia.org/wiki/File:Western_white-bearded_wildebeest_(Connochaetes_taurinus_mearnsi)_Mara_River_crossing_2b.jpg", "by": "Charles J. Sharp", "lic": "CC BY-SA 4.0"}, "safari-ngorongoro-crater": {"img": "img/safari-ngorongoro-crater.jpg", "page": "https://commons.wikimedia.org/wiki/File:Ngorongoro-1001-2.jpg", "by": "Grahampurse", "lic": "CC BY-SA 4.0"}, "safari-black-rhinoceros": {"img": "img/safari-black-rhinoceros.jpg", "page": "https://commons.wikimedia.org/wiki/File:Black_Rhino_at_Working_with_Wildlife.jpg", "by": "AfricanConservation", "lic": "CC BY-SA 4.0"}, "safari-stone-town": {"img": "img/safari-stone-town.jpg", "page": "https://commons.wikimedia.org/wiki/File:Zanzibar_sultan_palace.jpg", "by": "No machine-readable author provided. Mbz1 assumed (based on ", "lic": "CC BY-SA 3.0"}, "safari-forodhani-gardens": {"img": "img/safari-forodhani-gardens.jpg", "page": "https://commons.wikimedia.org/wiki/File:Forodhani_jubilee_gardens_Zanzibar.jpg", "by": "Moongateclimber", "lic": "Public domain"}, "safari-nungwi": {"img": "img/safari-nungwi.jpg", "page": "https://commons.wikimedia.org/wiki/File:Original_4b713299-08fb-4d32-9299-6844e8a97a78_IMG_20211201_154556.jpg", "by": "Sansibar-freundeskreis.de", "lic": "CC BY-SA 4.0"}, "safari-mnemba-island": {"img": "img/safari-mnemba-island.jpg", "page": "https://commons.wikimedia.org/wiki/File:Mnemba_island_water.jpg", "by": "Frequenttravellerrands", "lic": "CC BY-SA 4.0"}, "safari-the-rock-restaurant-zanzibar": {"img": "img/safari-the-rock-restaurant-zanzibar.jpg", "page": "https://commons.wikimedia.org/wiki/File:The_Rock_Restaurant,_Zanzibar_(53801362304).jpg", "by": "Rod Waddington", "lic": "CC BY-SA 2.0"}, "china-forbidden-city": {"img": "img/china-forbidden-city.jpg", "page": "https://commons.wikimedia.org/wiki/File:The_Forbidden_City_-_View_from_Coal_Hill.jpg", "by": "Pixelflake", "lic": "CC BY-SA 3.0"}, "china-temple-of-heaven": {"img": "img/china-temple-of-heaven.jpg", "page": "https://commons.wikimedia.org/wiki/File:Temple_of_Heaven_20160323_01.jpg", "by": "Shujianyang", "lic": "CC BY-SA 4.0"}, "china-mutianyu": {"img": "img/china-mutianyu.jpg", "page": "https://commons.wikimedia.org/wiki/File:Great_Wall_of_China_July_2006.JPG", "by": "Velatrix", "lic": "CC0"}, "china-peking-duck": {"img": "img/china-peking-duck.jpg", "page": "https://commons.wikimedia.org/wiki/File:Peking_Duck,_2014_(02).jpg", "by": "City Foodsters", "lic": "CC BY 2.0"}, "china-zhangye-national-geopark": {"img": "img/china-zhangye-national-geopark.jpg", "page": "https://commons.wikimedia.org/wiki/File:Zhangye_National_Geopark_5.jpg", "by": "H2v5o68z", "lic": "CC0"}, "china-bingou-danxia": {"img": "img/china-bingou-danxia.jpg", "page": "https://commons.wikimedia.org/wiki/File:Zhangye_Danxia.JPG", "by": "YubYub41", "lic": "CC BY-SA 4.0"}, "china-chengdu-research-base-of-giant-panda-breeding": {"img": "img/china-chengdu-research-base-of-giant-panda-breeding.jpg", "page": "https://commons.wikimedia.org/wiki/File:Chengdu_Research_Base_Eingang.jpg", "by": "Kreisverkehrsampel", "lic": "CC BY-SA 3.0"}, "china-jinli": {"img": "img/china-jinli.jpg", "page": "https://commons.wikimedia.org/wiki/File:Jingli.jpeg", "by": "", "lic": "CC BY 1.0"}, "china-hot-pot": {"img": "img/china-hot-pot.jpg", "page": "https://commons.wikimedia.org/wiki/File:Hot_Pot.jpg", "by": "Praneeth Thalla", "lic": "CC BY-SA 4.0"}, "china-bian-lian": {"img": "img/china-bian-lian.jpg", "page": "https://commons.wikimedia.org/wiki/File:Bianlian.JPG", "by": "Yongxinge", "lic": "CC BY-SA 3.0"}, "china-five-flower-lake-jiuzhaigou": {"img": "img/china-five-flower-lake-jiuzhaigou.jpg", "page": "https://commons.wikimedia.org/wiki/File:%E4%B9%9D%E5%AF%A8%E6%BA%9D-%E4%BA%94%E8%8A%B1%E6%B5%B7_Jiuzhaigou_Five_Flower_Lake_2.jpg", "by": "Culantor Lin", "lic": "CC BY-SA 2.0"}, "china-nuorilang-waterfall-jiuzhaigou": {"img": "img/china-nuorilang-waterfall-jiuzhaigou.jpg", "page": "https://commons.wikimedia.org/wiki/File:1_nuorilang_jiuzhaigou_2023.jpg", "by": "Chensiyuan", "lic": "CC BY-SA 4.0"}, "china-zhangjiajie-national-forest-park": {"img": "img/china-zhangjiajie-national-forest-park.jpg", "page": "https://commons.wikimedia.org/wiki/File:1_tianzishan_wulingyuan_zhangjiajie_2012.jpg", "by": "chensiyuan", "lic": "CC BY-SA 4.0"}, "china-bailong-elevator": {"img": "img/china-bailong-elevator.jpg", "page": "https://commons.wikimedia.org/wiki/File:%E6%B9%96%E5%8D%97_%E5%BC%A0%E5%AE%B6%E7%95%8C_%E7%99%BE%E9%BE%99%E5%A4%A9%E6%A2%AF_-_panoramio.jpg", "by": "Nyx Ning", "lic": "CC BY-SA 3.0"}, "china-tianmen-mountain": {"img": "img/china-tianmen-mountain.jpg", "page": "https://commons.wikimedia.org/wiki/File:Tianmen_38330-Zhangjiajie_(49047525877).jpg", "by": "xiquinhosilva", "lic": "CC BY 2.0"}, "china-zhangjiajie-glass-bridge": {"img": "img/china-zhangjiajie-glass-bridge.jpg", "page": "https://commons.wikimedia.org/wiki/File:ZhangjiajieGlassByHighestBridges.jpg", "by": "HighestBridges", "lic": "CC BY-SA 4.0"}, "china-li-river": {"img": "img/china-li-river.jpg", "page": "https://commons.wikimedia.org/wiki/File:87318-Li-River.jpg", "by": "xiquinhosilva", "lic": "CC BY 2.0"}, "china-yulong-river-bamboo-raft": {"img": "img/china-yulong-river-bamboo-raft.jpg", "page": "https://commons.wikimedia.org/wiki/File:Yulong_River_Bamboo_raft_boatmen_-_panoramio.jpg", "by": "Annette Teng", "lic": "CC BY 3.0"}, "china-longsheng-rice-terraces": {"img": "img/china-longsheng-rice-terraces.jpg", "page": "https://commons.wikimedia.org/wiki/File:LongshengRiceTerrace.jpg", "by": "severin.stalder", "lic": "CC BY-SA 3.0"}, "nz-sky-tower-auckland": {"img": "img/nz-sky-tower-auckland.jpg", "page": "https://commons.wikimedia.org/wiki/File:Sky_Tower,_Auckland_-_0206_(cropped).jpg", "by": "Jorge Royan", "lic": "CC BY-SA 3.0"}, "nz-waitomo-glowworm-caves": {"img": "img/nz-waitomo-glowworm-caves.jpg", "page": "https://commons.wikimedia.org/wiki/File:Glowworm_Grotto,_Waitomo_Glowworm_Cave.jpg", "by": "Michael Willison", "lic": "CC BY 2.5"}, "nz-wai-o-tapu": {"img": "img/nz-wai-o-tapu.jpg", "page": "https://commons.wikimedia.org/wiki/File:ChampagnePool-Wai-O-Tapu_rotated_MC.jpg", "by": "Christian Mehlführer, User:Chmehl", "lic": "CC BY 2.5"}, "nz-te-puia": {"img": "img/nz-te-puia.jpg", "page": "https://commons.wikimedia.org/wiki/File:Te_Puia_2_(31120739954).jpg", "by": "Tony Hisgett from Birmingham, UK", "lic": "CC BY 2.0"}, "nz-hangi": {"img": "img/nz-hangi.jpg", "page": "https://commons.wikimedia.org/wiki/File:Hangi_prepare.jpg", "by": "Einalem", "lic": "CC BY-SA 2.0"}, "nz-skyline-queenstown": {"img": "img/nz-skyline-queenstown.jpg", "page": "https://commons.wikimedia.org/wiki/File:View_from_Shotover-Rees_St,_Queenstown_-_panoramio_(2).jpg", "by": "Bob Linsdell", "lic": "CC BY 3.0"}, "nz-milford-sound": {"img": "img/nz-milford-sound.jpg", "page": "https://commons.wikimedia.org/wiki/File:Milford_Sound_(New_Zealand).JPG", "by": "Maros M r a z (Maros)", "lic": "CC BY-SA 3.0"}, "nz-milford-sound-kayak": {"img": "img/nz-milford-sound-kayak.jpg", "page": "https://commons.wikimedia.org/wiki/File:Cruising_on_Milford_Sound;_2014.jpg", "by": "Bernard Spragg. NZ from Christchurch, New Zealand", "lic": "CC0"}, "nz-shotover-jet": {"img": "img/nz-shotover-jet.jpg", "page": "https://commons.wikimedia.org/wiki/File:Thrill_seekers._Shotover_Jet._(18212837748).jpg", "by": "Bernard Spragg. NZ from Christchurch, New Zealand", "lic": "CC0"}, "nz-kawarau-gorge-suspension-bridge": {"img": "img/nz-kawarau-gorge-suspension-bridge.jpg", "page": "https://commons.wikimedia.org/wiki/File:The_Kawarau_bridge.jpg", "by": "Steve &amp; Jem Copley", "lic": "CC BY-SA 2.0"}, "nz-glenorchy-new-zealand": {"img": "img/nz-glenorchy-new-zealand.jpg", "page": "https://commons.wikimedia.org/wiki/File:Glenorchy_wharf_and_red_shed_at_Lake_Wakatipu.jpg", "by": "Pseudopanax at English Wikipedia", "lic": "Public domain"}, "nz-roys-peak": {"img": "img/nz-roys-peak.jpg", "page": "https://commons.wikimedia.org/wiki/File:Roys_Peak_view_s.jpg", "by": "Faztastic", "lic": "Public domain"}, "nz-that-wanaka-tree": {"img": "img/nz-that-wanaka-tree.jpg", "page": "https://commons.wikimedia.org/wiki/File:ThatWanakaTree_at_Sunrise.jpg", "by": "AJMANDELL1", "lic": "CC BY-SA 4.0"}, "nz-blue-pools-haast-pass": {"img": "img/nz-blue-pools-haast-pass.jpg", "page": "https://commons.wikimedia.org/wiki/File:Blue_Pool_Track_MRD_06.jpg", "by": "Mike Dickison", "lic": "CC BY 4.0"}, "nz-hooker-valley-track": {"img": "img/nz-hooker-valley-track.jpg", "page": "https://commons.wikimedia.org/wiki/File:Stocking_Stream_Shelter_in_Hooker_Valley_in_front_of_Aoraki_Mount_Cook_Range.jpg", "by": "Pseudopanax at English Wikipedia", "lic": "CC BY 3.0"}, "nz-tasman-glacier": {"img": "img/nz-tasman-glacier.jpg", "page": "https://commons.wikimedia.org/wiki/File:Upper_Tasman_Glacier.jpg", "by": "Avenue", "lic": "CC BY-SA 3.0"}, "nz-church-of-the-good-shepherd-lake-tekapo": {"img": "img/nz-church-of-the-good-shepherd-lake-tekapo.jpg", "page": "https://commons.wikimedia.org/wiki/File:Church_of_the_Good_Shepherd,_Tekapo_01.jpg", "by": "russellstreet", "lic": "CC BY-SA 2.0"}, "nz-mount-john-university-observatory": {"img": "img/nz-mount-john-university-observatory.jpg", "page": "https://commons.wikimedia.org/wiki/File:Mount_John_University_Observatory_343.jpg", "by": "geekgirltakingpics", "lic": "CC BY-SA 2.0"}, "canada-banff-gondola": {"img": "img/canada-banff-gondola.jpg", "page": "https://commons.wikimedia.org/wiki/File:Banff-National-Park_AB_Banff-Gondola_2022-09-25.jpg", "by": "Milan Suvajac", "lic": "CC BY-SA 4.0"}, "canada-johnston-canyon": {"img": "img/canada-johnston-canyon.jpg", "page": "https://commons.wikimedia.org/wiki/File:JohnstonCanyonUpperFalls.jpg", "by": "Armando Davalos", "lic": "CC BY-SA 3.0"}, "canada-lake-minnewanka": {"img": "img/canada-lake-minnewanka.jpg", "page": "https://commons.wikimedia.org/wiki/File:Lake_Minnewanka_and_Mount_Inglismaldie,_south_view_20240821_1.jpg", "by": "DXR", "lic": "CC BY-SA 4.0"}, "canada-banff-upper-hot-springs": {"img": "img/canada-banff-upper-hot-springs.jpg", "page": "https://commons.wikimedia.org/wiki/File:Upper_Springs_Bathhouse_from_SE.jpg", "by": "Odysseus1479", "lic": "CC BY-SA 3.0"}, "canada-moraine-lake": {"img": "img/canada-moraine-lake.jpg", "page": "https://commons.wikimedia.org/wiki/File:Moraine_Lake_17092005.jpg", "by": "Gorgo", "lic": "Public domain"}, "canada-lake-louise-alberta": {"img": "img/canada-lake-louise-alberta.jpg", "page": "https://commons.wikimedia.org/wiki/File:1_lake_louise_pano_2019.jpg", "by": "Chensiyuan", "lic": "CC BY-SA 4.0"}, "canada-peyto-lake": {"img": "img/canada-peyto-lake.jpg", "page": "https://commons.wikimedia.org/wiki/File:Panorama_of_Peyto_Lake,_Banff_National_Park,_Alberta,_Canada.jpg", "by": "Ethan Sahagun", "lic": "CC BY 4.0"}, "canada-bow-lake-alberta": {"img": "img/canada-bow-lake-alberta.jpg", "page": "https://commons.wikimedia.org/wiki/File:20250902_Canon_R5_North_Crowfoot_Mountain-5823.jpg", "by": "Balon Greyjoy", "lic": "CC BY-SA 3.0"}, "canada-athabasca-glacier": {"img": "img/canada-athabasca-glacier.jpg", "page": "https://commons.wikimedia.org/wiki/File:Athabasca_Glacier_from_the_valley_floor,_Jasper_National_Park,_Alberta,_Canada.jpg", "by": "Ethan Sahagun", "lic": "CC BY 4.0"}, "canada-columbia-icefield-skywalk": {"img": "img/canada-columbia-icefield-skywalk.jpg", "page": "https://commons.wikimedia.org/wiki/File:Glacier_Skywalk_-_panoramio_(1).jpg", "by": "Jack Borno", "lic": "CC BY-SA 3.0"}, "canada-maligne-canyon": {"img": "img/canada-maligne-canyon.jpg", "page": "https://commons.wikimedia.org/wiki/File:Gazing_down_into_Maligne_Canyon.jpg", "by": "Sébastien Launay", "lic": "CC BY 2.0"}, "canada-spirit-island-alberta": {"img": "img/canada-spirit-island-alberta.jpg", "page": "https://commons.wikimedia.org/wiki/File:MalignelakeSpiritisland.JPG", "by": "Saupra1984 at English Wikipedia", "lic": "CC BY-SA 3.0"}, "canada-aurora-borealis-yellowknife": {"img": "img/canada-aurora-borealis-yellowknife.jpg", "page": "https://commons.wikimedia.org/wiki/File:Aurora_Borealis_-_Yellowknife,_Canada_(5325767130).jpg", "by": "TravelingOtter from Houston, Texas, USA", "lic": "CC BY-SA 2.0"}, "canada-float-plane-yellowknife": {"img": "img/canada-float-plane-yellowknife.jpg", "page": "https://commons.wikimedia.org/wiki/File:Canadian_Pacific_Float_Base_02.JPG", "by": "CambridgeBayWeather", "lic": "CC BY-SA 4.0"}, "canada-cn-tower": {"img": "img/canada-cn-tower.jpg", "page": "https://commons.wikimedia.org/wiki/File:Toronto_-_ON_-_Toronto_Harbourfront7.jpg", "by": "Wladyslaw", "lic": "CC BY-SA 3.0"}, "canada-horseshoe-falls": {"img": "img/canada-horseshoe-falls.jpg", "page": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_the_Canadian_Falls_(Horseshoe_Falls)_and_the_Hornblower_Niagara_Cruises_boat;_Niagara_Falls.JPG", "by": "Thomaswm", "lic": "CC BY-SA 4.0"}, "canada-journey-behind-the-falls": {"img": "img/canada-journey-behind-the-falls.jpg", "page": "https://commons.wikimedia.org/wiki/File:Journey_behind_the_falls_01.JPG", "by": "Vassgergely at English Wikipedia", "lic": "CC BY-SA 3.0"}, "brazil-christ-the-redeemer-statue": {"img": "img/brazil-christ-the-redeemer-statue.jpg", "page": "https://commons.wikimedia.org/wiki/File:Christ_the_Redeemer_-_Cristo_Redentor.jpg", "by": "Arne Müseler", "lic": "CC BY-SA 3.0 de"}, "brazil-sugarloaf-mountain": {"img": "img/brazil-sugarloaf-mountain.jpg", "page": "https://commons.wikimedia.org/wiki/File:P%C3%A3o_de_A%C3%A7ucar_-_Sugarloaf_Mountain_-_Zuckerhut_-_2022.jpg", "by": "Arne Müseler", "lic": "CC BY-SA 3.0 de"}, "brazil-ipanema": {"img": "img/brazil-ipanema.jpg", "page": "https://commons.wikimedia.org/wiki/File:Forte_de_Copacabana_panorama.jpg", "by": "Gabriel Heusi/Brasil2016.gov.br", "lic": "CC BY 3.0 br"}, "brazil-escadaria-selaron": {"img": "img/brazil-escadaria-selaron.jpg", "page": "https://commons.wikimedia.org/wiki/File:Selaron_Stairs,_Rio_de_Janeiro,_Brasil.jpg", "by": "Marshallhenrie", "lic": "CC BY-SA 4.0"}, "indonesia-tegallalang": {"img": "img/indonesia-tegallalang.jpg", "page": "https://commons.wikimedia.org/wiki/File:Rice_terraces,_Bali.jpg", "by": "Vyacheslav Argenberg", "lic": "CC BY 4.0"}, "indonesia-ubud-monkey-forest": {"img": "img/indonesia-ubud-monkey-forest.jpg", "page": "https://commons.wikimedia.org/wiki/File:Monkey_Forest.jpg", "by": "Merbabu", "lic": "CC BY-SA 3.0"}, "indonesia-tirta-empul": {"img": "img/indonesia-tirta-empul.jpg", "page": "https://commons.wikimedia.org/wiki/File:Bali_-_bathing_(Melukat)_at_Pura_Tirta_Empul_(2025)_-_img_07.jpg", "by": "Chainwit.", "lic": "CC BY 4.0"}, "indonesia-tegenungan-waterfall": {"img": "img/indonesia-tegenungan-waterfall.jpg", "page": "https://commons.wikimedia.org/wiki/File:Tegenungan_Waterfall_2017-08-18_(2).jpg", "by": "Magul", "lic": "CC BY-SA 4.0"}, "indonesia-kecak": {"img": "img/indonesia-kecak.jpg", "page": "https://commons.wikimedia.org/wiki/File:Kecak_dancers_cliffside_Uluwatu.jpg", "by": "Rollan Budi from Kuta, Bali,, Indonesia", "lic": "CC BY-SA 2.0"}, "indonesia-mount-batur": {"img": "img/indonesia-mount-batur.jpg", "page": "https://commons.wikimedia.org/wiki/File:View_Of_Mt.Batur_on_April_8th_2026.jpg", "by": "WikiSantaClaus", "lic": "CC BY 4.0"}, "indonesia-kelingking-beach-nusa-penida": {"img": "img/indonesia-kelingking-beach-nusa-penida.jpg", "page": "https://commons.wikimedia.org/wiki/File:Kelingking_Beach_(T-Rex_Bay)_of_Nusa_Penida,_Bali_(2025)_-_img_08.jpg", "by": "Chainwit.", "lic": "CC BY 4.0"}, "indonesia-diamond-beach-nusa-penida": {"img": "img/indonesia-diamond-beach-nusa-penida.jpg", "page": "https://commons.wikimedia.org/wiki/File:Diamond_Beach_in_Nusa_Penida,_Bali.jpg", "by": "Stryn", "lic": "CC BY-SA 4.0"}, "indonesia-manta-ray-nusa-penida": {"img": "img/indonesia-manta-ray-nusa-penida.jpg", "page": "https://commons.wikimedia.org/wiki/File:19-Indonesia-Bali_Nusa-Penida_Manta-Point_14_(Manta_Ray)-APiazza.JPG", "by": "Andrepiazza", "lic": "CC BY-SA 3.0"}, "indonesia-ijen": {"img": "img/indonesia-ijen.jpg", "page": "https://commons.wikimedia.org/wiki/File:Sulfur_mining_in_Kawah_Ijen_-_Indonesia_-_20110608.jpg", "by": "Sémhur (talk)", "lic": "CC BY-SA 4.0"}, "indonesia-kawah-ijen-crater-lake": {"img": "img/indonesia-kawah-ijen-crater-lake.jpg", "page": "https://commons.wikimedia.org/wiki/File:Kawah-Ijen_Indonesia_Acidious-Lake-at_the-floor-of-the-crater-01.jpg", "by": "CEphoto, Uwe Aranas", "lic": "CC BY-SA 3.0"}, "indonesia-ijen-sulfur-miner": {"img": "img/indonesia-ijen-sulfur-miner.jpg", "page": "https://commons.wikimedia.org/wiki/File:Sulfur_mining_in_Kawah_Ijen_-_Indonesia_-_20110608.jpg", "by": "Sémhur (talk)", "lic": "CC BY-SA 4.0"}, "indonesia-tumpak-sewu-waterfall": {"img": "img/indonesia-tumpak-sewu-waterfall.jpg", "page": "https://commons.wikimedia.org/wiki/File:Tumpak_sewu_waterfall.jpg", "by": "Muhyiddin", "lic": "CC BY-SA 4.0"}, "indonesia-mount-bromo": {"img": "img/indonesia-mount-bromo.jpg", "page": "https://commons.wikimedia.org/wiki/File:Bromo-Semeru-Batok-Widodaren.jpg", "by": "Riza Nugraha ? from Utrecht, The Netherlands", "lic": "CC BY 2.0"}, "indonesia-bromo-sea-of-sand": {"img": "img/indonesia-bromo-sea-of-sand.jpg", "page": "https://commons.wikimedia.org/wiki/File:Sea_of_Sand,_Bromo_and_Batok.jpg", "by": "Ronald Tagra", "lic": "CC BY 2.0"}, "antarctica-auckland-islands": {"img": "img/antarctica-auckland-islands.jpg", "page": "https://commons.wikimedia.org/wiki/File:EnderbyIsland1.JPG", "by": "M. Murphy", "lic": "Public domain"}, "antarctica-campbell-island-motu-ihupuku": {"img": "img/antarctica-campbell-island-motu-ihupuku.jpg", "page": "https://commons.wikimedia.org/wiki/File:Campbell3.jpg", "by": "L. Mead &amp; T. Nicklin", "lic": "Public domain"}, "antarctica-cape-adare": {"img": "img/antarctica-cape-adare.jpg", "page": "https://commons.wikimedia.org/wiki/File:Colony_of_Adelie_Penguin_at_Cape_Royds.jpg", "by": "Peter West, National Science Foundation", "lic": "Public domain"}, "antarctica-scott-s-hut-cape-evans": {"img": "img/antarctica-scott-s-hut-cape-evans.jpg", "page": "https://commons.wikimedia.org/wiki/File:Looking_down_on_Scott%27s_Hut_at_Cape_Evans,_Antarctica.jpg", "by": "Anne of Eastbourne", "lic": "CC0"}, "antarctica-shackleton-s-hut": {"img": "img/antarctica-shackleton-s-hut.jpg", "page": "https://commons.wikimedia.org/wiki/File:CapeRoyds.jpg", "by": "lin padgham", "lic": "CC BY 2.0"}, "antarctica-mount-erebus": {"img": "img/antarctica-mount-erebus.jpg", "page": "https://commons.wikimedia.org/wiki/File:Mt_erebus.jpg", "by": "Richard Waitt, U.S. Geological Survey", "lic": "Public domain"}, "antarctica-blood-falls": {"img": "img/antarctica-blood-falls.jpg", "page": "https://commons.wikimedia.org/wiki/File:Blood_Falls_by_Peter_Rejcek.jpg", "by": "National Science Foundation/Peter Rejcek", "lic": "Public domain"}, "antarctica-mcmurdo-dry-valleys": {"img": "img/antarctica-mcmurdo-dry-valleys.jpg", "page": "https://commons.wikimedia.org/wiki/File:Taylor_Valley,_Antarctica.jpg", "by": "owamux", "lic": "CC BY 2.0"}, "antarctica-ross-ice-shelf": {"img": "img/antarctica-ross-ice-shelf.jpg", "page": "https://commons.wikimedia.org/wiki/File:Corp2401_-_Flickr_-_NOAA_Photo_Library.jpg", "by": "Michael Van Woert, NOAA NESDIS, ORA.", "lic": "Public domain"}, "safari-lake-natron": {"img": "img/safari-lake-natron.jpg", "page": "https://commons.wikimedia.org/wiki/File:Lake_Natron_(Tanzania)_%E2%80%93_2017-03-06_(very_early_in_rainy_season)_%E2%80%93_satellite_image_(cropped).jpg", "by": "Joshua Stevens/NASA", "lic": "Public domain"}, "safari-ol-doinyo-lengai": {"img": "img/safari-ol-doinyo-lengai.jpg", "page": "https://commons.wikimedia.org/wiki/File:Lengai_from_Natron.jpg", "by": "Clem23", "lic": "CC BY-SA 3.0"}, "canada-stanley-park": {"img": "img/canada-stanley-park.jpg", "page": "https://commons.wikimedia.org/wiki/File:Vancouver_(BC,_Canada),_Stanley_Park,_Stanley_Park_Seawall_Path_--_2022_--_2056.jpg", "by": "Dietmar Rabich", "lic": "CC BY-SA 4.0"}, "canada-spotted-lake": {"img": "img/canada-spotted-lake.jpg", "page": "https://commons.wikimedia.org/wiki/File:Spotted_Lake.jpg", "by": "AndrewEnns", "lic": "CC BY-SA 3.0"}, "canada-osoyoos-winery-vineyard": {"img": "img/canada-osoyoos-winery-vineyard.jpg", "page": "https://commons.wikimedia.org/wiki/File:Moon_Curser_Vineyards_(9000686090).jpg", "by": "CK Golf from Vancouver, Canada", "lic": "CC BY-SA 2.0"}, "colombia-monserrate": {"img": "img/colombia-monserrate.jpg", "page": "https://commons.wikimedia.org/wiki/File:2017_Bogot%C3%A1_Bas%C3%ADlica_del_Se%C3%B1or_Ca%C3%ADdo_de_Monserrate.jpg", "by": "Felipe Restrepo Acosta", "lic": "CC BY-SA 4.0"}, "colombia-gold-museum-bogota": {"img": "img/colombia-gold-museum-bogota.jpg", "page": "https://commons.wikimedia.org/wiki/File:BOG_04_2012_Museo_de_Oro_1273.JPG", "by": "Mariordo (Mario Roberto Durán Ortiz)", "lic": "CC BY-SA 3.0"}, "colombia-cano-cristales": {"img": "img/colombia-cano-cristales.jpg", "page": "https://commons.wikimedia.org/wiki/File:Ca%C3%B1o_Cristales_01.jpg", "by": "Astromario", "lic": "CC BY-SA 3.0"}, "colombia-guayabero-river-la-macarena": {"img": "img/colombia-guayabero-river-la-macarena.jpg", "page": "https://commons.wikimedia.org/wiki/File:Lanchas_rio_guayabero_la_macarena_Ariari_Meta_Colombia.jpg", "by": "Sierraluisfer", "lic": "CC BY-SA 4.0"}, "colombia-cocora-valley": {"img": "img/colombia-cocora-valley.jpg", "page": "https://commons.wikimedia.org/wiki/File:Valle_del_cocora_-_general_view.jpg", "by": "Angela Calle and Daniel Di Palma", "lic": "CC BY-SA 4.0"}, "colombia-el-penon-de-guatape": {"img": "img/colombia-el-penon-de-guatape.jpg", "page": "https://commons.wikimedia.org/wiki/File:El_Pe%C3%B1ol_de_Guatap%C3%A9_(The_Rock_of_Guatape)_2017-04-10.jpg", "by": "Sebastian Reategui", "lic": "CC0"}, "colombia-walled-city-of-cartagena": {"img": "img/colombia-walled-city-of-cartagena.jpg", "page": "https://commons.wikimedia.org/wiki/File:Sunset-cartagena-tower-dewired.jpg", "by": "Igvir Ramirez", "lic": "CC BY-SA 2.0"}, "colombia-corales-del-rosario-and-san-bernardo-national-natur": {"img": "img/colombia-corales-del-rosario-and-san-bernardo-national-natur.jpg", "page": "https://commons.wikimedia.org/wiki/File:Cocolise_Isla_Resort,_Islas_del_Rosario_(24484598541).jpg", "by": "Joe Ross from Lansing, Michigan", "lic": "CC BY-SA 2.0"}, "colombia-totumo-mud-volcano": {"img": "img/colombia-totumo-mud-volcano.jpg", "page": "https://commons.wikimedia.org/wiki/File:1997_-_People_at_El_Totumo_Mud_Volcano_Colombia.jpg", "by": "DAVID HOLT", "lic": "CC BY-SA 2.0"}, "colombia-tayrona-national-natural-park": {"img": "img/colombia-tayrona-national-natural-park.jpg", "page": "https://commons.wikimedia.org/wiki/File:Arrecifes.jpg", "by": "Ben Bowes", "lic": "CC BY 2.0"}, "colombia-catatumbo-lightning": {"img": "img/colombia-catatumbo-lightning.jpg", "page": "https://commons.wikimedia.org/wiki/File:Catatumbo_Lightning_(141677107).jpeg", "by": "Fernando Flores", "lic": "CC BY-SA 3.0"}, "ethiopia-national-museum-of-ethiopia": {"img": "img/ethiopia-national-museum-of-ethiopia.jpg", "page": "https://commons.wikimedia.org/wiki/File:Ethiopian_National_Museum_in_Addis_Ababa.jpg", "by": "Ninaras", "lic": "CC BY 4.0"}, "ethiopia-coffee-ceremony": {"img": "img/ethiopia-coffee-ceremony.jpg", "page": "https://commons.wikimedia.org/wiki/File:Ethcofcerm.jpg", "by": "sameffron", "lic": "CC BY-SA 2.0"}, "ethiopia-erta-ale": {"img": "img/ethiopia-erta-ale.jpg", "page": "https://commons.wikimedia.org/wiki/File:Erta_Ale.jpg", "by": "filippo_jean", "lic": "CC BY-SA 2.0"}, "ethiopia-lake-afrera": {"img": "img/ethiopia-lake-afrera.jpg", "page": "https://commons.wikimedia.org/wiki/File:ET_Afar_asv2018-01_img113_Afdera.jpg", "by": "A.Savin", "lic": "FAL"}, "ethiopia-dallol-hydrothermal-system": {"img": "img/ethiopia-dallol-hydrothermal-system.jpg", "page": "https://commons.wikimedia.org/wiki/File:ET_Afar_asv2018-01_img48_Dallol.jpg", "by": "A.Savin", "lic": "FAL"}, "socotra-al-balad-jeddah": {"img": "img/socotra-al-balad-jeddah.jpg", "page": "https://commons.wikimedia.org/wiki/File:Old_Jeddah_(Al_Balad)_architecture_3_Feb_2022.jpg", "by": "Francisco Anzola", "lic": "CC BY 2.0"}, "socotra-di-hamri-socotra": {"img": "img/socotra-di-hamri-socotra.jpg", "page": "https://commons.wikimedia.org/wiki/File:Di_Hamri_coral_beach_(6408212177).jpg", "by": "Gerry &amp; Bonni", "lic": "CC BY 2.0"}, "socotra-homhil-socotra": {"img": "img/socotra-homhil-socotra.jpg", "page": "https://commons.wikimedia.org/wiki/File:Homhil_Plateau,_Socotra,_Yemen.jpg", "by": "Valerian Guillot", "lic": "CC BY 2.0"}, "socotra-arher-socotra-dunes": {"img": "img/socotra-arher-socotra-dunes.jpg", "page": "https://commons.wikimedia.org/wiki/File:Arher_dunes_(6408215547).jpg", "by": "Gerry &amp; Bonni", "lic": "CC BY 2.0"}, "socotra-hoq-cave": {"img": "img/socotra-hoq-cave.jpg", "page": "https://commons.wikimedia.org/wiki/File:Hoq_Cave,_Socotra_Island_(50934614243).jpg", "by": "Rod Waddington from Kergunyah, Australia", "lic": "CC BY-SA 2.0"}, "socotra-dracaena-cinnabari": {"img": "img/socotra-dracaena-cinnabari.jpg", "page": "https://commons.wikimedia.org/wiki/File:Dragonblood_tree_in_Socotra_2.jpg", "by": "Alex38", "lic": "CC BY 4.0"}, "socotra-detwah-lagoon": {"img": "img/socotra-detwah-lagoon.jpg", "page": "https://commons.wikimedia.org/wiki/File:Detwah_Lagoon_in_2023.jpg", "by": "Clemens Schmillen", "lic": "CC BY-SA 4.0"}, "wish-cave-of-the-crystals": {"img": "img/wish-cave-of-the-crystals.jpg", "page": "https://commons.wikimedia.org/wiki/File:Cristales_cueva_de_Naica.JPG", "by": "Alexander Van Driessche", "lic": "CC BY 3.0"}, "safari-lake-natron-waterfall": {"img": "img/safari-lake-natron-waterfall.jpg", "page": "https://commons.wikimedia.org/wiki/File:IMGA12.jpg", "by": "Bajcetic", "lic": "CC BY-SA 4.0"}, "colombia-comuna-13-medellin-graffiti": {"img": "img/colombia-comuna-13-medellin-graffiti.jpg", "page": "https://commons.wikimedia.org/wiki/File:Graffiti_in_Comuna_13,_Medell%C3%ADn_03.jpg", "by": "Bernard Gagnon", "lic": "CC BY-SA 4.0"}, "socotra-socotra-canyon-wadi": {"img": "img/socotra-socotra-canyon-wadi.jpg", "page": "https://commons.wikimedia.org/wiki/File:Road_down_to_Wadi_Daerhu_(6407189663).jpg", "by": "Gerry &amp; Bonni", "lic": "CC BY 2.0"}, "socotra-socotra-beach-qalansiyah": {"img": "img/socotra-socotra-beach-qalansiyah.jpg", "page": "https://commons.wikimedia.org/wiki/File:Whale_blubber_(6408178525).jpg", "by": "Gerry &amp; Bonni", "lic": "CC BY 2.0"}, "europe-belem-tower": {"img": "img/europe-belem-tower.jpg", "page": "https://commons.wikimedia.org/wiki/File:Torre_Bel%C3%A9m_April_2009-4a.jpg", "by": "Alvesgaspar", "lic": "CC BY-SA 3.0"}, "europe-pena-palace": {"img": "img/europe-pena-palace.jpg", "page": "https://commons.wikimedia.org/wiki/File:Sintra_-_Palacio_da_Pena_(20332995770).jpg", "by": "Singa Hitam", "lic": "CC BY 2.0"}, "europe-benagil-cave-algarve": {"img": "img/europe-benagil-cave-algarve.jpg", "page": "https://commons.wikimedia.org/wiki/File:Benagil_Cave,_July_2012_edited.jpg", "by": "Hurtuv", "lic": "CC BY-SA 3.0"}, "europe-ponta-da-piedade": {"img": "img/europe-ponta-da-piedade.jpg", "page": "https://commons.wikimedia.org/wiki/File:Ponta_da_Piedade_aerial_view.jpg", "by": "Arne Müseler", "lic": "CC BY-SA 3.0 de"}, "europe-alhambra": {"img": "img/europe-alhambra.jpg", "page": "https://commons.wikimedia.org/wiki/File:Granada_-_View_from_Mirador_de_San_Nicol%C3%A1s_-_02.jpg", "by": "Diego Delso", "lic": "CC BY-SA 4.0"}, "europe-albaicin": {"img": "img/europe-albaicin.jpg", "page": "https://commons.wikimedia.org/wiki/File:El_Albayz%C3%ADn_panorama_(2010).jpg", "by": "Bert K.", "lic": "CC BY 2.0"}, "europe-sacromonte-flamenco-cave": {"img": "img/europe-sacromonte-flamenco-cave.jpg", "page": "https://commons.wikimedia.org/wiki/File:Flamenco_granada-10.jpg", "by": "Yair Haklai", "lic": "CC BY-SA 3.0"}, "europe-pulpi-geode": {"img": "img/europe-pulpi-geode.jpg", "page": "https://commons.wikimedia.org/wiki/File:Geode_of_Pulp%C3%AD_schematic_formation.png", "by": "Fernando Gázquez, Ana Monteserín, Christina Obert, Carsten M", "lic": "CC BY 4.0"}, "europe-staubbach-falls": {"img": "img/europe-staubbach-falls.jpg", "page": "https://commons.wikimedia.org/wiki/File:Lauterbrunnen_Staubbach.jpg", "by": "Adrian Michael", "lic": "CC BY-SA 3.0"}, "europe-trummelbach-falls": {"img": "img/europe-trummelbach-falls.jpg", "page": "https://commons.wikimedia.org/wiki/File:Trummelbach.JPG", "by": "Rafael.corvalan", "lic": "CC BY 3.0"}, "europe-jungfraujoch": {"img": "img/europe-jungfraujoch.jpg", "page": "https://commons.wikimedia.org/wiki/File:Sphinx_et_Jungfrau_-_img_06980.jpg", "by": "Pmau", "lic": "CC BY-SA 4.0"}, "europe-seceda": {"img": "img/europe-seceda.jpg", "page": "https://commons.wikimedia.org/wiki/File:Ridge_at_Seceda.jpg", "by": "Eric Kilby", "lic": "CC BY-SA 2.0"}, "europe-lago-di-braies": {"img": "img/europe-lago-di-braies.jpg", "page": "https://commons.wikimedia.org/wiki/File:Pragser_Wildsee_Seekofel_von_Bucht.jpg", "by": "STirol", "lic": "CC BY-SA 3.0"}, "europe-tre-cime-di-lavaredo": {"img": "img/europe-tre-cime-di-lavaredo.jpg", "page": "https://commons.wikimedia.org/wiki/File:2019_Tre_Cime.jpg", "by": "Tiia Monto", "lic": "CC BY-SA 3.0"}, "europe-plitvice-lakes-national-park": {"img": "img/europe-plitvice-lakes-national-park.jpg", "page": "https://commons.wikimedia.org/wiki/File:View_in_Plitvice_Lakes_National_Park.jpg", "by": "Zysko serhii", "lic": "CC BY-SA 4.0"}, "europe-diocletian-s-palace": {"img": "img/europe-diocletian-s-palace.jpg", "page": "https://commons.wikimedia.org/wiki/File:Croatia-01239_-_The_Peristil_(9551533404).jpg", "by": "Dennis G. Jarvis", "lic": "CC BY-SA 2.0"}, "europe-meteora": {"img": "img/europe-meteora.jpg", "page": "https://commons.wikimedia.org/wiki/File:Meteora%27s_monastery_2.jpg", "by": "Stathis floros", "lic": "CC BY-SA 4.0"}, "europe-navagio": {"img": "img/europe-navagio.jpg", "page": "https://commons.wikimedia.org/wiki/File:Navagio,_Zante_01.jpg", "by": "Wilnel José Verdú Guerrero", "lic": "CC BY-SA 4.0"}, "europe-blue-caves-zakynthos": {"img": "img/europe-blue-caves-zakynthos.jpg", "page": "https://commons.wikimedia.org/wiki/File:Blue_Caves_Zakynthos.jpg", "by": "Bouke ten Cate", "lic": "CC BY 4.0"}, "europe-cappadocia-hot-air-balloons-sunrise": {"img": "img/europe-cappadocia-hot-air-balloons-sunrise.jpg", "page": "https://commons.wikimedia.org/wiki/File:Hot_air_balloon_at_sunrise_over_Cappadocia,_Turkey.JPG", "by": "MusikAnimal", "lic": "CC BY-SA 4.0"}, "europe-goreme-open-air-museum": {"img": "img/europe-goreme-open-air-museum.jpg", "page": "https://commons.wikimedia.org/wiki/File:G%C3%B6reme_Open_Air_Museum_01.jpg", "by": "Bernard Gagnon", "lic": "CC BY-SA 3.0"}, "europe-derinkuyu-underground-city": {"img": "img/europe-derinkuyu-underground-city.jpg", "page": "https://commons.wikimedia.org/wiki/File:Derinkuyu_Underground_City_9910_Nevit.jpg", "by": "Nevit Dilmen (talk)", "lic": "CC BY-SA 3.0"}, "europe-hagia-sophia": {"img": "img/europe-hagia-sophia.jpg", "page": "https://commons.wikimedia.org/wiki/File:Hagia_Sophia_(228968325).jpeg", "by": "Adli Wahid", "lic": "CC BY-SA 3.0"}, "europe-bosphorus": {"img": "img/europe-bosphorus.jpg", "page": "https://commons.wikimedia.org/wiki/File:Istanbul_City_skyline_at_Sunset.jpg", "by": "Husain007", "lic": "CC BY-SA 4.0"}, "europe-grand-bazaar-istanbul": {"img": "img/europe-grand-bazaar-istanbul.jpg", "page": "https://commons.wikimedia.org/wiki/File:Istanbul_asv2021-11_img41_Grand_Bazaar.jpg", "by": "A.Savin", "lic": "FAL"}, "colombia-coffee-plantation-quindio-colombia": {"img": "img/colombia-coffee-plantation-quindio-colombia.jpg", "page": "https://commons.wikimedia.org/wiki/File:Cafe_Quimbaya_2005-08-27.jpg", "by": "", "lic": "CC BY 2.5"}, "ethiopia-salt-caravan-ethiopia-camels": {"img": "img/ethiopia-salt-caravan-ethiopia-camels.jpg", "page": "https://commons.wikimedia.org/wiki/File:ET_Afar_asv2018-01_img06_Lake_Karum_area.jpg", "by": "A.Savin", "lic": "FAL"}, "europe-praia-da-marinha-algarve": {"img": "img/europe-praia-da-marinha-algarve.jpg", "page": "https://commons.wikimedia.org/wiki/File:Praia_da_Marinha_2017.jpg", "by": "Mimihitam", "lic": "CC BY 4.0"}, "safari-natron-flamingos": {"img": "img/safari-natron-flamingos.jpg", "page": "https://commons.wikimedia.org/wiki/File:Flamingos_at_Lake_Natron_(9)_(28551601446).jpg", "by": "Richard Mortel from Riyadh, Saudi Arabia", "lic": "CC BY 2.0"}, "socotra-socotra-coast-boat": {"img": "img/socotra-socotra-coast-boat.jpg", "page": "https://commons.wikimedia.org/wiki/File:The_wreck_of_the_Aden_ILN0-1897-0710-0007.jpg", "by": "The Illustrated London News", "lic": "Public domain"}, "europe-bisevo-blue-cave": {"img": "img/europe-bisevo-blue-cave.jpg", "page": "https://commons.wikimedia.org/wiki/File:Bi%C5%A1evo_-_Blue_Cave_-_2021-07-30_11-56-09_2642.jpg", "by": "Pierre-Selim Huard", "lic": "CC BY 4.0"}, "europe2-belem-tower": {"img": "img/europe2-belem-tower.jpg", "page": "https://commons.wikimedia.org/wiki/File:Torre_Bel%C3%A9m_April_2009-4a.jpg", "by": "Alvesgaspar", "lic": "CC BY-SA 3.0"}, "europe2-pena-palace": {"img": "img/europe2-pena-palace.jpg", "page": "https://commons.wikimedia.org/wiki/File:Sintra_-_Palacio_da_Pena_(20332995770).jpg", "by": "Singa Hitam", "lic": "CC BY 2.0"}, "europe2-benagil-cave-algarve": {"img": "img/europe2-benagil-cave-algarve.jpg", "page": "https://commons.wikimedia.org/wiki/File:Benagil_Cave,_July_2012_edited.jpg", "by": "Hurtuv", "lic": "CC BY-SA 3.0"}, "europe2-ponta-da-piedade": {"img": "img/europe2-ponta-da-piedade.jpg", "page": "https://commons.wikimedia.org/wiki/File:Ponta_da_Piedade_aerial_view.jpg", "by": "Arne Müseler", "lic": "CC BY-SA 3.0 de"}, "europe2-alhambra": {"img": "img/europe2-alhambra.jpg", "page": "https://commons.wikimedia.org/wiki/File:Granada_-_View_from_Mirador_de_San_Nicol%C3%A1s_-_02.jpg", "by": "Diego Delso", "lic": "CC BY-SA 4.0"}, "europe2-albaicin": {"img": "img/europe2-albaicin.jpg", "page": "https://commons.wikimedia.org/wiki/File:El_Albayz%C3%ADn_panorama_(2010).jpg", "by": "Bert K.", "lic": "CC BY 2.0"}, "europe2-sacromonte-flamenco-cave": {"img": "img/europe2-sacromonte-flamenco-cave.jpg", "page": "https://commons.wikimedia.org/wiki/File:Flamenco_granada-10.jpg", "by": "Yair Haklai", "lic": "CC BY-SA 3.0"}, "europe2-pulpi-geode": {"img": "img/europe2-pulpi-geode.jpg", "page": "https://commons.wikimedia.org/wiki/File:Geode_of_Pulp%C3%AD_schematic_formation.png", "by": "Fernando Gázquez, Ana Monteserín, Christina Obert, Carsten M", "lic": "CC BY 4.0"}, "europe2-staubbach-falls": {"img": "img/europe2-staubbach-falls.jpg", "page": "https://commons.wikimedia.org/wiki/File:Lauterbrunnen_Staubbach.jpg", "by": "Adrian Michael", "lic": "CC BY-SA 3.0"}, "europe2-trummelbach-falls": {"img": "img/europe2-trummelbach-falls.jpg", "page": "https://commons.wikimedia.org/wiki/File:Trummelbach.JPG", "by": "Rafael.corvalan", "lic": "CC BY 3.0"}, "europe2-jungfraujoch": {"img": "img/europe2-jungfraujoch.jpg", "page": "https://commons.wikimedia.org/wiki/File:Sphinx_et_Jungfrau_-_img_06980.jpg", "by": "Pmau", "lic": "CC BY-SA 4.0"}, "europe2-seceda": {"img": "img/europe2-seceda.jpg", "page": "https://commons.wikimedia.org/wiki/File:Ridge_at_Seceda.jpg", "by": "Eric Kilby", "lic": "CC BY-SA 2.0"}, "europe2-lago-di-braies": {"img": "img/europe2-lago-di-braies.jpg", "page": "https://commons.wikimedia.org/wiki/File:Pragser_Wildsee_Seekofel_von_Bucht.jpg", "by": "STirol", "lic": "CC BY-SA 3.0"}, "europe2-tre-cime-di-lavaredo": {"img": "img/europe2-tre-cime-di-lavaredo.jpg", "page": "https://commons.wikimedia.org/wiki/File:2019_Tre_Cime.jpg", "by": "Tiia Monto", "lic": "CC BY-SA 3.0"}, "europe2-plitvice-lakes-national-park": {"img": "img/europe2-plitvice-lakes-national-park.jpg", "page": "https://commons.wikimedia.org/wiki/File:View_in_Plitvice_Lakes_National_Park.jpg", "by": "Zysko serhii", "lic": "CC BY-SA 4.0"}, "europe2-diocletian-s-palace": {"img": "img/europe2-diocletian-s-palace.jpg", "page": "https://commons.wikimedia.org/wiki/File:Croatia-01239_-_The_Peristil_(9551533404).jpg", "by": "Dennis G. Jarvis", "lic": "CC BY-SA 2.0"}, "europe2-meteora": {"img": "img/europe2-meteora.jpg", "page": "https://commons.wikimedia.org/wiki/File:Meteora%27s_monastery_2.jpg", "by": "Stathis floros", "lic": "CC BY-SA 4.0"}, "europe2-navagio": {"img": "img/europe2-navagio.jpg", "page": "https://commons.wikimedia.org/wiki/File:Navagio,_Zante_01.jpg", "by": "Wilnel José Verdú Guerrero", "lic": "CC BY-SA 4.0"}, "europe2-blue-caves-zakynthos": {"img": "img/europe2-blue-caves-zakynthos.jpg", "page": "https://commons.wikimedia.org/wiki/File:Blue_Caves_Zakynthos.jpg", "by": "Bouke ten Cate", "lic": "CC BY 4.0"}, "europe2-cappadocia-hot-air-balloons-sunrise": {"img": "img/europe2-cappadocia-hot-air-balloons-sunrise.jpg", "page": "https://commons.wikimedia.org/wiki/File:Hot_air_balloon_at_sunrise_over_Cappadocia,_Turkey.JPG", "by": "MusikAnimal", "lic": "CC BY-SA 4.0"}, "europe2-goreme-open-air-museum": {"img": "img/europe2-goreme-open-air-museum.jpg", "page": "https://commons.wikimedia.org/wiki/File:G%C3%B6reme_Open_Air_Museum_01.jpg", "by": "Bernard Gagnon", "lic": "CC BY-SA 3.0"}, "europe2-derinkuyu-underground-city": {"img": "img/europe2-derinkuyu-underground-city.jpg", "page": "https://commons.wikimedia.org/wiki/File:Derinkuyu_Underground_City_9910_Nevit.jpg", "by": "Nevit Dilmen (talk)", "lic": "CC BY-SA 3.0"}, "europe2-hagia-sophia": {"img": "img/europe2-hagia-sophia.jpg", "page": "https://commons.wikimedia.org/wiki/File:Hagia_Sophia_(228968325).jpeg", "by": "Adli Wahid", "lic": "CC BY-SA 3.0"}, "europe2-bosphorus": {"img": "img/europe2-bosphorus.jpg", "page": "https://commons.wikimedia.org/wiki/File:Istanbul_City_skyline_at_Sunset.jpg", "by": "Husain007", "lic": "CC BY-SA 4.0"}, "europe2-grand-bazaar-istanbul": {"img": "img/europe2-grand-bazaar-istanbul.jpg", "page": "https://commons.wikimedia.org/wiki/File:Istanbul_asv2021-11_img41_Grand_Bazaar.jpg", "by": "A.Savin", "lic": "FAL"}, "europe2-praia-da-marinha-algarve": {"img": "img/europe2-praia-da-marinha-algarve.jpg", "page": "https://commons.wikimedia.org/wiki/File:Praia_da_Marinha_2017.jpg", "by": "Mimihitam", "lic": "CC BY 4.0"}, "europe2-bisevo-blue-cave": {"img": "img/europe2-bisevo-blue-cave.jpg", "page": "https://commons.wikimedia.org/wiki/File:Bi%C5%A1evo_-_Blue_Cave_-_2021-07-30_11-56-09_2642.jpg", "by": "Pierre-Selim Huard", "lic": "CC BY 4.0"}, "europe-sagrada-familia": {"img": "img/europe-sagrada-familia.jpg", "page": "https://commons.wikimedia.org/wiki/File:SF_maig_2_cropped.jpg", "by": "Canaan", "lic": "CC BY-SA 4.0"}, "europe-park-guell": {"img": "img/europe-park-guell.jpg", "page": "https://commons.wikimedia.org/wiki/File:Parc_guell_-_panoramio.jpg", "by": "essetefano", "lic": "CC BY 3.0"}, "europe-la-boqueria": {"img": "img/europe-la-boqueria.jpg", "page": "https://commons.wikimedia.org/wiki/File:Barcelona_-_Mercat_de_Sant_Josep_(la_Boqueria)_-_Entrance.jpg", "by": "Didier Descouens", "lic": "CC BY-SA 4.0"}, "europe-eiffel-tower": {"img": "img/europe-eiffel-tower.jpg", "page": "https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons_(cropped).jpg", "by": "Benh LIEU SONG", "lic": "Public domain"}, "europe-louvre": {"img": "img/europe-louvre.jpg", "page": "https://commons.wikimedia.org/wiki/File:Louvre_Museum_Wikimedia_Commons.jpg", "by": "Benh LIEU SONG (Flickr)", "lic": "CC BY-SA 3.0"}, "europe-palace-of-versailles": {"img": "img/europe-palace-of-versailles.jpg", "page": "https://commons.wikimedia.org/wiki/File:Versailles_Palace_(FRA)_%E2%80%93_Equestrian_Olympic_Venue.jpg", "by": "ToucanWings", "lic": "CC BY-SA 3.0"}, "europe-seine-river-cruise-night-eiffel": {"img": "img/europe-seine-river-cruise-night-eiffel.jpg", "page": "https://commons.wikimedia.org/wiki/File:Eiffel_Tower_at_Night_from_Boat.jpg", "by": "Ashlyn Young", "lic": "CC BY-SA 4.0"}, "europe-mont-saint-michel": {"img": "img/europe-mont-saint-michel.jpg", "page": "https://commons.wikimedia.org/wiki/File:Mont-Saint-Michel_vu_du_ciel.jpg", "by": "Amaustan", "lic": "CC BY-SA 4.0"}, "europe-neuschwanstein-castle": {"img": "img/europe-neuschwanstein-castle.jpg", "page": "https://commons.wikimedia.org/wiki/File:Schloss_Neuschwanstein_(45_mm).jpg", "by": "AuHaidhausen", "lic": "CC BY 4.0"}, "europe-marienbrucke-neuschwanstein-view": {"img": "img/europe-marienbrucke-neuschwanstein-view.jpg", "page": "https://commons.wikimedia.org/wiki/File:Neuschwanstein_Castle_from_Marienbr%C3%BCcke,_2011_May.jpg", "by": "Ximonic, Simo Räsänen (post-processing) &amp; Tauno Räsänen ", "lic": "CC BY-SA 3.0"}, "europe-marienplatz": {"img": "img/europe-marienplatz.jpg", "page": "https://commons.wikimedia.org/wiki/File:Rathaus_and_Marienplatz_from_Peterskirche_-_August_2006.jpg", "by": "Diliff", "lic": "CC BY-SA 3.0"}, "europe-hofbrauhaus-munchen": {"img": "img/europe-hofbrauhaus-munchen.jpg", "page": "https://commons.wikimedia.org/wiki/File:2023-02-03_Hofbr%C3%A4uhaus_am_Platzl_07.jpg", "by": "Burkhard Mücke", "lic": "CC BY-SA 4.0"}, "europe2-grand-canal-venice": {"img": "img/europe2-grand-canal-venice.jpg", "page": "https://commons.wikimedia.org/wiki/File:View_of_the_Grand_Canal_from_Rialto_to_Ca%27Foscari.jpg", "by": "Didier Descouens", "lic": "CC BY-SA 4.0"}, "europe2-st-mark-s-basilica": {"img": "img/europe2-st-mark-s-basilica.jpg", "page": "https://commons.wikimedia.org/wiki/File:Venezia_Basilica_di_San_Marco_Fassade_2.jpg", "by": "Zairon", "lic": "Public domain"}, "europe2-leaning-tower-of-pisa": {"img": "img/europe2-leaning-tower-of-pisa.jpg", "page": "https://commons.wikimedia.org/wiki/File:Italy_-_Pisa_-_Leaning_Tower.jpg", "by": "Arne Müseler", "lic": "CC BY-SA 3.0 de"}, "europe2-florence-cathedral": {"img": "img/europe2-florence-cathedral.jpg", "page": "https://commons.wikimedia.org/wiki/File:Cattedrale_di_Santa_Maria_del_Fiore_%E2%80%93_Il_Duomo_di_Firenze.jpg", "by": "Gary Campbell-Hall", "lic": "CC BY 2.0"}, "europe2-ponte-vecchio": {"img": "img/europe2-ponte-vecchio.jpg", "page": "https://commons.wikimedia.org/wiki/File:Ponte_Vecchio_from_Ponte_alle_Grazie.jpg", "by": "Ingo Mehling", "lic": "CC BY-SA 4.0"}, "europe2-colosseum": {"img": "img/europe2-colosseum.jpg", "page": "https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg", "by": "FeaturedPics", "lic": "CC BY-SA 4.0"}, "europe2-sistine-chapel": {"img": "img/europe2-sistine-chapel.jpg", "page": "https://commons.wikimedia.org/wiki/File:Sistina-interno.jpg", "by": "The original uploader was Snowdog at Italian Wikipedia.", "lic": "CC BY-SA 3.0"}, "europe2-st-peter-s-basilica": {"img": "img/europe2-st-peter-s-basilica.jpg", "page": "https://commons.wikimedia.org/wiki/File:Basilica_di_San_Pietro_in_Vaticano_September_2015-1a.jpg", "by": "Alvesgaspar", "lic": "CC BY-SA 4.0"}, "europe2-trevi-fountain": {"img": "img/europe2-trevi-fountain.jpg", "page": "https://commons.wikimedia.org/wiki/File:Trevi_Fountain_-_Roma.jpg", "by": "NikonZ7II", "lic": "CC BY-SA 4.0"}, "europe2-acropolis-of-athens": {"img": "img/europe2-acropolis-of-athens.jpg", "page": "https://commons.wikimedia.org/wiki/File:1029_Acropolis_of_Athens_in_Greece_at_night_Photo_by_Giles_Laurent.jpg", "by": "Giles Laurent", "lic": "CC BY-SA 4.0"}, "europe2-acropolis-museum": {"img": "img/europe2-acropolis-museum.jpg", "page": "https://commons.wikimedia.org/wiki/File:Acropolis_Museum_Interior.jpg", "by": "Bandelmug", "lic": "CC BY 4.0"}};
+const ACTS = {"thailand": [[["Warorot Market street food", "Chiang Mai street food tour", "A$15", "thailand-warorot-market"]], [["Wat Chedi Luang", "Chiang Mai temples tour", "A$5", "thailand-wat-chedi-luang"], ["Wat Phra Singh", "Chiang Mai old city temples", "A$2", "thailand-wat-phra-singh"], ["Doi Suthep at sunset", "Doi Suthep sunset tour", "A$10", "thailand-wat-phra-that-doi-suthep"]], [["Elephant Nature Park", "Elephant Nature Park Chiang Mai", "A$110", "thailand-elephant-nature-park"]], [["Doi Inthanon summit (day tour)", "Doi Inthanon national park tour", "A$70–100", "thailand-doi-inthanon"], ["Wachirathan Falls", "Doi Inthanon waterfall tour", "incl.", "thailand-wachirathan-falls"]], [["Yi Peng sky-lantern release (CAD ticket)", "Yi Peng lantern festival Chiang Mai", "A$250–450", "thailand-yi-peng"], ["Tha Phae Gate celebrations", "Chiang Mai lantern festival night", "Free", "thailand-tha-phae-gate"]], [["Lanna cooking class (khao soi)", "Chiang Mai cooking class farm", "A$45–60", "thailand-khao-soi"], ["Loy Krathong on the Ping River", "Loy Krathong Chiang Mai", "A$5", "thailand-loy-krathong"]], [["Bua Tong Sticky Waterfall", "Sticky Waterfall Chiang Mai", "Free", "thailand-bua-tong-waterfall-chiang-mai"], ["White Temple (Chiang Rai day tour)", "Chiang Rai White Temple day trip", "A$60–90", "thailand-wat-rong-khun"], ["Blue Temple", "Chiang Rai Blue Temple", "Free", "thailand-wat-rong-suea-ten"], ["Black House (Baan Dam)", "Chiang Rai Black House", "A$4", "thailand-baan-dam-museum"]], [["Railay West sunset (longtail boat)", "Railay Krabi", "A$5", "thailand-railay-beach"]], [["Phra Nang Cave Beach", "Railay Phra Nang", "Free", "thailand-phra-nang-beach-railay"], ["Rock climbing in Railay (half day)", "Railay rock climbing half day", "A$60–80", "thailand-rock-climbing-railay"]], [["Hong Islands lagoon & kayak", "Hong Islands Krabi longtail", "A$60–100", "thailand-ko-hong-krabi"]], [["Phi Phi viewpoint sunset", "Phi Phi viewpoint", "A$2", "thailand-ko-phi-phi-don"]], [["Maya Bay (private early longtail)", "Maya Bay early private longtail", "A$60–90", "thailand-maya-bay"], ["Pileh Lagoon", "Pileh Lagoon", "incl.", "thailand-pileh-lagoon-phi-phi"], ["Bamboo Island snorkelling", "Bamboo Island Phi Phi", "incl.", "thailand-bamboo-island-phi-phi"]], [["Phang Nga Bay sea canoe", "Phang Nga Bay sea canoe Hong by Starlight", "A$120–220", "thailand-phang-nga-bay"], ["James Bond Island", "James Bond Island tour", "incl.", "thailand-khao-phing-kan"]], [["Similan Islands snorkelling", "Similan Islands speedboat snorkeling", "A$130–170", "thailand-mu-ko-similan-national-park"]], [["Khao Sok lake, 2 days (optional)", "Khao Sok Cheow Lan lake", "A$200–350", "thailand-khao-sok-national-park"]]], "peru": [[["Miraflores cliffs", "Lima Miraflores tour", "Free", "peru-miraflores-district-lima"], ["Ceviche lunch", "Lima food tour ceviche", "A$25", "peru-ceviche"]], [["Plaza de Armas, Cusco", "Cusco walking tour", "Free", "peru-plaza-de-armas-cusco"], ["San Blas neighbourhood", "Cusco San Blas", "Free", "peru-san-blas-cusco"]], [["Pisac ruins & market (tour + tourist ticket)", "Sacred Valley Pisac tour", "A$80–120", "peru-pisac"], ["Moray terraces", "Moray Maras tour", "incl.", "peru-moray-inca-ruin"], ["Maras salt pans", "Maras salt mines", "A$5", "peru-salineras-de-maras"], ["Ollantaytambo", "Ollantaytambo tour", "incl.", "peru-ollantaytambo"]], [["Vistadome train (return)", "Vistadome train Machu Picchu", "A$300–450", "peru-perurail-vistadome"], ["Aguas Calientes hot springs", "Aguas Calientes", "A$8", "peru-aguas-calientes-peru"]], [["Machu Picchu ticket + bus up/down", "Machu Picchu guided tour", "A$140", "peru-machu-picchu"], ["Huayna Picchu climb (upgrade)", "Huayna Picchu ticket", "+A$20", "peru-huayna-picchu"]], [["Sacsayhuamán", "Sacsayhuaman tour", "incl.", "peru-sacsayhuaman"], ["San Pedro market", "Cusco San Pedro market food tour", "A$10", "peru-mercado-san-pedro-cusco"], ["Pisco sour class", "Cusco pisco sour class", "A$30–45", "peru-pisco-sour"]], [["Rainbow Mountain tour", "Rainbow Mountain Red Valley", "A$50–80", "peru-vinicunca"], ["Red Valley add-on", "Red Valley Rainbow Mountain", "A$15–25", "peru-red-valley-vinicunca"]], [["Humantay Lake day trip", "Humantay Lake day trip", "A$50–75", "peru-humantay-lake"]], [["La Raya pass (Route of the Sun bus)", "Cusco to Puno tourist bus", "A$80–110", "peru-la-raya-pass-peru"]], [["Uros floating islands", "Uros Taquile tour", "A$40–70", "peru-uros-floating-islands-titicaca"], ["Taquile Island", "Taquile island", "incl.", "peru-taquile"]], [["Copacabana, Lake Titicaca (bus to La Paz)", "Copacabana Bolivia", "A$30–45", "peru-copacabana-bolivia"], ["Mi Teleférico cable cars", "La Paz cable car tour", "A$2", "peru-mi-teleferico"]], [["Train cemetery", "Uyuni train cemetery", "incl.", "peru-uyuni-train-cemetery"], ["Salt hotel", "Uyuni salt hotel", "stay", "peru-palacio-de-sal-uyuni-hotel"]], [["Salt flat 3-day tour to Atacama", "Uyuni salt flat 3 day tour", "A$400–650", "peru-salar-de-uyuni"], ["Incahuasi cactus island", "Incahuasi island Uyuni", "A$5", "peru-incahuasi-island"]], [["Laguna Colorada flamingos (park fee)", "Laguna Colorada tour", "A$35", "peru-laguna-colorada"], ["Árbol de Piedra", "Uyuni lagoons tour", "incl.", "peru-arbol-de-piedra-bolivia"]], [["Sol de Mañana geysers", "Uyuni to San Pedro de Atacama tour", "incl.", "peru-sol-de-manana"], ["Laguna Verde", "Laguna Verde Bolivia", "incl.", "peru-laguna-verde-bolivia"]], [["Valle de la Luna sunset tour", "Valle de la Luna sunset tour", "A$30–45", "peru-valle-de-la-luna-chile"], ["Atacama stargazing", "San Pedro de Atacama stargazing", "A$50–80", "peru-atacama-desert-night-sky-stars"]], []], "brazil": [[["Christ the Redeemer (Corcovado train)", "Christ the Redeemer Corcovado train ticket", "A$30–45", "brazil-christ-the-redeemer-statue"], ["Sugarloaf cable car at sunset", "Sugarloaf Mountain cable car", "A$55", "brazil-sugarloaf-mountain"], ["Arpoador & Ipanema sunset", "Rio de Janeiro Ipanema", "Free", "brazil-ipanema"], ["Selarón Steps & Santa Teresa", "Rio Santa Teresa Selaron steps tour", "Free", "brazil-escadaria-selaron"]], [["Iguaçu Falls, Brazilian side", "Iguazu Falls Brazilian side", "A$30", "brazil-iguazu-falls"], ["Devil's Throat (Argentine side)", "Iguazu Falls Argentina side tour", "A$50–70", "brazil-garganta-del-diablo-iguazu"], ["Macuco boat safari", "Macuco Safari Iguazu", "A$130–160", "brazil-macuco-safari-iguacu-boat"], ["Parque das Aves", "Parque das Aves Foz do Iguaçu", "A$30", "brazil-parque-das-aves"]], [["Cachoeira Santa Bárbara (with guide)", "Cachoeira Santa Bárbara Cavalcante", "A$30–60", "brazil-cachoeira-santa-barbara-cavalcante"], ["Vale da Lua", "Vale da Lua Chapada dos Veadeiros", "A$15", "brazil-vale-da-lua-alto-paraiso"], ["Saltos do Rio Preto (national park)", "Chapada dos Veadeiros tour", "A$25–50", "brazil-chapada-dos-veadeiros-national-park"]], [["Ver-o-Peso market & real açaí", "Belém food tour açaí", "A$10–15", "brazil-ver-o-peso"], ["Estação das Docas", "Belém city tour", "Free", "brazil-estacao-das-docas"], ["Ilha do Combu by boat", "Ilha do Combu", "A$20–40", "brazil-ilha-do-combu-belem"]], [["Lençóis lagoons 4x4 tour", "Lençóis Maranhenses tour", "A$35–50", "brazil-lencois-maranhenses-national-park"], ["Lagoa Azul dunes", "Lagoa Azul Lençóis", "A$35–50", "brazil-lagoa-azul-lencois-maranhenses"], ["Rio Preguiças boat to Caburé", "Rio Preguiças boat tour Caburé", "A$45–60", "brazil-rio-preguicas"]], [["Historic São Luís", "São Luís walking tour", "Free", "brazil-historic-centre-of-sao-luis"]]], "india": [[["Chandni Chowk food walk", "Old Delhi food tour rickshaw", "A$40–60", "india-chandni-chowk"], ["Humayun's Tomb", "Humayun's Tomb tour", "A$10", "india-humayun-s-tomb"], ["Qutub Minar", "Qutub Minar tour", "A$10", "india-qutb-minar"]], [["Taj Mahal at sunrise", "Taj Mahal sunrise tour", "A$25", "india-taj-mahal"], ["Agra Fort", "Agra Fort tour", "A$12", "india-agra-fort"], ["Mehtab Bagh sunset", "Mehtab Bagh sunset", "A$5", "india-mehtab-bagh"], ["Fatehpur Sikri", "Fatehpur Sikri tour", "A$12", "india-fatehpur-sikri"]], [["Amber Fort", "Amber Fort tour", "A$10", "india-amber-fort"], ["Hawa Mahal", "Jaipur city tour", "A$4", "india-hawa-mahal"], ["City Palace", "City Palace Jaipur", "A$15", "india-city-palace-jaipur"], ["Hot-air balloon over Jaipur", "Jaipur hot air balloon", "A$220–320", "india-hot-air-balloon-jaipur"]], [["Sigiriya Lion Rock", "Sigiriya tour", "A$55", "india-sigiriya"], ["Pidurangala sunset", "Pidurangala", "A$5", "india-pidurangala-rock"], ["Dambulla cave temples", "Dambulla cave temple", "A$12", "india-dambulla-cave-temple"]], [["Temple of the Tooth", "Kandy Temple of the Tooth", "A$10", "india-temple-of-the-tooth"], ["Peradeniya gardens", "Peradeniya botanical garden", "A$15", "india-royal-botanical-gardens-peradeniya"], ["Kandyan dance show", "Kandy cultural dance show", "A$8", "india-kandyan-dance"]], [["Kandy → Ella train (reserved seat)", "Kandy to Ella train ticket", "A$5–20", "india-train-ella-sri-lanka-tea"], ["Nine Arch Bridge", "Nine Arch Bridge Ella", "Free", "india-nine-arch-bridge"], ["Little Adam's Peak", "Little Adam's Peak hike", "Free", "india-little-adam-s-peak-ella"], ["Ravana Falls", "Ravana Falls Ella", "Free", "india-ravana-falls"]], [["Yala leopard safari (jeep + park)", "Yala safari leopard", "A$90–150", "india-yala-national-park"]], [["Blue whale watching", "Mirissa whale watching", "A$60–90", "india-blue-whale-mirissa"], ["Coconut Tree Hill", "Mirissa Coconut Tree Hill", "Free", "india-coconut-tree-hill-mirissa"], ["Galle Fort", "Galle Fort tour", "Free", "india-galle-fort"]], [["Galle Face Green street food", "Colombo street food tour", "A$10", "india-galle-face-green"]]], "egypt": [[["Giza pyramids (+ inside Great Pyramid)", "Giza pyramids tour", "A$22–70", "egypt-giza-pyramid-complex"], ["Great Sphinx", "Great Sphinx tour", "incl.", "egypt-great-sphinx-of-giza"], ["Grand Egyptian Museum", "Grand Egyptian Museum tour", "A$40", "egypt-grand-egyptian-museum"], ["Khan el-Khalili bazaar", "Khan el Khalili tour", "Free", "egypt-khan-el-khalili"]], [["Philae temple (with boat)", "Philae temple Aswan", "A$25", "egypt-philae"], ["Felucca sail at sunset", "Aswan felucca sunset", "A$15–30", "egypt-felucca"], ["Nubian village", "Aswan Nubian village", "A$20–40", "egypt-nubian-village-aswan"]], [["Abu Simbel temples (tour)", "Abu Simbel tour from Aswan", "A$80–140", "egypt-abu-simbel"]], [["Kom Ombo temple", "Nile cruise Aswan Luxor", "incl.", "egypt-temple-of-kom-ombo"], ["Edfu temple", "Edfu temple", "incl.", "egypt-temple-of-edfu"], ["Sunrise balloon over Luxor", "Luxor hot air balloon", "A$100–180", "egypt-hot-air-balloon-luxor"], ["Valley of the Kings", "Valley of the Kings tour", "A$25–60", "egypt-valley-of-the-kings"], ["Karnak temple", "Karnak temple tour", "A$20", "egypt-karnak"]], [["Giftun Island snorkelling", "Giftun Island snorkeling", "A$40–70", "egypt-giftun-island-hurghada"], ["Red Sea coral reefs", "Hurghada snorkeling trip", "incl.", "egypt-red-sea-coral-reef-hurghada"]], [["Amman Citadel (Jordan Pass)", "Amman city tour", "A$150–170", "egypt-amman-citadel"], ["Roman Theatre", "Amman Roman theatre", "incl.", "egypt-roman-theatre-amman"], ["Rainbow Street", "Amman food tour", "A$20", "egypt-rainbow-street"]], [["Floating in the Dead Sea (beach day)", "Dead Sea day trip Jordan", "A$30–60", "egypt-dead-sea"]], [["The Treasury", "Petra tour", "incl.", "egypt-al-khazneh"], ["The Monastery", "Petra Monastery hike", "incl.", "egypt-ad-deir"], ["Petra by Night", "Petra by Night", "A$37", "egypt-petra-by-night-candles"]], [["Wadi Rum 4x4 tour", "Wadi Rum jeep tour", "A$50–90", "egypt-wadi-rum"], ["Bubble-tent night", "Wadi Rum bubble tent camp", "A$80–150", "egypt-wadi-rum-bubble-tent"]], []], "safari": [[["Mount Meru view", "Arusha day tour", "Free", "safari-mount-meru-tanzania"]], [["Tarangire elephants & baobabs", "Tarangire safari", "pkg", "safari-tarangire-national-park"]], [["Serengeti big cats", "Serengeti safari", "pkg", "safari-serengeti-national-park"], ["Balloon safari", "Serengeti balloon safari", "A$900–1,150", "safari-hot-air-balloon-serengeti"]], [["Mara River crossing", "Great Migration river crossing safari", "pkg", "safari-wildebeest-crossing-mara-river"]], [["Ngorongoro Crater", "Ngorongoro Crater tour", "pkg", "safari-ngorongoro-crater"], ["Black rhino spotting", "Ngorongoro rhino safari", "pkg", "safari-black-rhinoceros"]], [["Lake Natron flamingos", "Lake Natron tour", "pkg", "safari-lake-natron"], ["Ol Doinyo Lengai night climb", "Ol Doinyo Lengai climb", "A$150–250", "safari-ol-doinyo-lengai"], ["Ngare Sero waterfall hike", "Lake Natron waterfall hike", "A$20–35", "safari-lake-natron-waterfall"], ["Engare Sero human footprints", "Lake Natron footprints", "A$20", "safari-natron-flamingos"]], [["Stone Town spice tour", "Zanzibar spice tour Stone Town", "A$30–50", "safari-stone-town"], ["Forodhani night food market", "Zanzibar food tour", "A$15", "safari-forodhani-gardens"], ["Nungwi beach", "Nungwi beach", "Free", "safari-nungwi"], ["Mnemba snorkelling", "Mnemba Island snorkeling", "A$60–100", "safari-mnemba-island"], ["The Rock restaurant", "The Rock Zanzibar", "A$80–130", "safari-the-rock-restaurant-zanzibar"]], []], "china": [[["Forbidden City", "Forbidden City tour", "A$13", "china-forbidden-city"], ["Temple of Heaven", "Temple of Heaven", "A$7", "china-temple-of-heaven"], ["Great Wall at Mutianyu (with transfer)", "Mutianyu Great Wall toboggan", "A$60–110", "china-mutianyu"], ["Peking duck dinner", "Beijing food tour", "A$40–70", "china-peking-duck"]], [["Zhangye rainbow mountains", "Zhangye Danxia tour", "A$25", "china-zhangye-national-geopark"], ["Bingou Danxia canyon", "Bingou Danxia", "A$25", "china-bingou-danxia"]], [["Giant Panda base", "Chengdu panda base tour", "A$12", "china-chengdu-research-base-of-giant-panda-breeding"], ["Jinli Street", "Chengdu Jinli street", "Free", "china-jinli"], ["Sichuan hotpot", "Chengdu hotpot food tour", "A$25–40", "china-hot-pot"], ["Face-changing opera", "Sichuan opera face changing show", "A$40–60", "china-bian-lian"]], [["Five Flower Lake (park + bus)", "Jiuzhaigou tour", "A$65", "china-five-flower-lake-jiuzhaigou"], ["Nuorilang Falls", "Jiuzhaigou Nuorilang", "incl.", "china-nuorilang-waterfall-jiuzhaigou"]], [["Avatar Hallelujah Mountain (park pass)", "Zhangjiajie Avatar mountains tour", "A$50", "china-zhangjiajie-national-forest-park"], ["Bailong Elevator", "Bailong elevator", "A$15", "china-bailong-elevator"], ["Tianmen Mountain skywalk", "Tianmen Mountain tour", "A$60", "china-tianmen-mountain"], ["Grand Canyon glass bridge", "Zhangjiajie glass bridge", "A$45", "china-zhangjiajie-glass-bridge"]], [["Li River cruise", "Li River cruise Guilin Yangshuo", "A$80–150", "china-li-river"], ["Yulong River bamboo raft", "Yulong River bamboo rafting", "A$40–60", "china-yulong-river-bamboo-raft"], ["Longji rice terraces day trip", "Longji rice terraces tour", "A$60–90", "china-longsheng-rice-terraces"]], []], "nz": [[["Auckland Sky Tower", "Auckland", "A$35", "nz-sky-tower-auckland"]], [["Waitomo black-water rafting", "Waitomo black water rafting", "A$170–260", "nz-waitomo-glowworm-caves"]], [["Wai-O-Tapu colour pools", "Wai-O-Tapu tour", "A$40", "nz-wai-o-tapu"], ["Te Puia geysers", "Te Puia Rotorua", "A$75–90", "nz-te-puia"], ["Hāngī dinner & show", "Rotorua hangi dinner", "A$120–150", "nz-hangi"]], [["Skyline gondola & luge", "Skyline Queenstown gondola luge", "A$80–110", "nz-skyline-queenstown"]], [["Milford Sound cruise", "Milford Sound cruise", "A$110–150", "nz-milford-sound"], ["Milford Sound kayak", "Milford Sound kayaking", "A$200–250", "nz-milford-sound-kayak"]], [["Shotover Jet", "Shotover Jet", "A$170", "nz-shotover-jet"], ["Kawarau bungy", "Kawarau bungy", "A$260", "nz-kawarau-gorge-suspension-bridge"], ["Glenorchy drive", "Glenorchy tour", "Free", "nz-glenorchy-new-zealand"]], [["Roys Peak sunrise hike", "Roys Peak", "Free", "nz-roys-peak"], ["That Wanaka Tree", "Wanaka tour", "Free", "nz-that-wanaka-tree"], ["Blue Pools", "Blue Pools Makarora", "Free", "nz-blue-pools-haast-pass"]], [["Hooker Valley Track", "Mount Cook tour", "Free", "nz-hooker-valley-track"], ["Glacier ski-plane landing", "Mount Cook ski plane glacier landing", "A$500–700", "nz-tasman-glacier"]], [["Church of the Good Shepherd", "Lake Tekapo tour", "Free", "nz-church-of-the-good-shepherd-lake-tekapo"], ["Mt John stargazing tour", "Lake Tekapo stargazing", "A$150–200", "nz-mount-john-university-observatory"]], []], "canada": [[["Stanley Park seawall", "Vancouver Stanley Park bike tour", "Free", "canada-stanley-park"]], [["Spotted Lake viewpoint (Hwy 3)", "Osoyoos tour", "Free", "canada-spotted-lake"], ["Okanagan winery tasting", "Okanagan wine tour Osoyoos", "A$20–40", "canada-osoyoos-winery-vineyard"]], [], [["Banff Gondola", "Banff Gondola", "A$80–90", "canada-banff-gondola"], ["Johnston Canyon", "Johnston Canyon tour", "Free", "canada-johnston-canyon"], ["Lake Minnewanka cruise", "Lake Minnewanka cruise", "A$75", "canada-lake-minnewanka"], ["Banff Upper Hot Springs", "Banff hot springs", "A$20", "canada-banff-upper-hot-springs"]], [["Moraine Lake sunrise (Parks shuttle)", "Moraine Lake sunrise shuttle", "A$12", "canada-moraine-lake"], ["Lake Louise canoe", "Lake Louise canoe", "A$80–90", "canada-lake-louise-alberta"]], [["Peyto Lake", "Icefields Parkway tour", "Free", "canada-peyto-lake"], ["Bow Lake", "Bow Lake", "Free", "canada-bow-lake-alberta"], ["Athabasca Glacier walk (+ Skywalk)", "Columbia Icefield adventure", "A$110–140", "canada-athabasca-glacier"], ["Glacier Skywalk", "Columbia Icefield Skywalk", "incl.", "canada-columbia-icefield-skywalk"]], [["Maligne Canyon", "Maligne Canyon tour", "Free", "canada-maligne-canyon"], ["Spirit Island cruise", "Maligne Lake cruise Spirit Island", "A$100", "canada-spirit-island-alberta"]], [], [["Northern lights (Aurora Village night)", "Yellowknife aurora tour", "A$190–230", "canada-aurora-borealis-yellowknife"], ["Float-plane flight", "Yellowknife float plane", "A$200–300", "canada-float-plane-yellowknife"]], [["CN Tower", "CN Tower", "A$50–60", "canada-cn-tower"], ["Horseshoe Falls boat", "Niagara Falls boat tour", "A$35–45", "canada-horseshoe-falls"], ["Journey Behind the Falls", "Journey Behind the Falls", "A$30", "canada-journey-behind-the-falls"]], []], "indonesia": [[["Tegallalang rice terraces", "Tegallalang rice terraces Ubud", "A$5", "indonesia-tegallalang"], ["Sacred Monkey Forest", "Ubud Monkey Forest", "A$10", "indonesia-ubud-monkey-forest"]], [["Tirta Empul water temple", "Tirta Empul temple tour", "A$5", "indonesia-tirta-empul"], ["Tegenungan waterfall", "Tegenungan waterfall", "A$2", "indonesia-tegenungan-waterfall"], ["Kecak fire dance at Uluwatu", "Uluwatu Kecak dance", "A$15", "indonesia-kecak"]], [["Mount Batur sunrise trek", "Mount Batur sunrise trekking", "A$50–80", "indonesia-mount-batur"]], [["Kelingking Beach (boat + driver)", "Nusa Penida day trip Kelingking", "A$60–100", "indonesia-kelingking-beach-nusa-penida"], ["Diamond Beach", "Nusa Penida east tour Diamond Beach", "Free", "indonesia-diamond-beach-nusa-penida"], ["Manta ray snorkelling", "Nusa Penida manta ray snorkeling", "A$40–70", "indonesia-manta-ray-nusa-penida"]], [], [["Kawah Ijen blue fire (tour + entry)", "Kawah Ijen blue fire tour", "A$40–100", "indonesia-ijen"], ["Turquoise acid crater lake", "Ijen crater sunrise", "incl.", "indonesia-kawah-ijen-crater-lake"], ["Sulphur miners at work", "Ijen crater", "incl.", "indonesia-ijen-sulfur-miner"]], [["Tumpak Sewu waterfall (with guide)", "Tumpak Sewu waterfall tour", "A$10–25", "indonesia-tumpak-sewu-waterfall"]], [["Bromo sunrise (jeep + park fee)", "Mount Bromo sunrise jeep tour", "A$70–120", "indonesia-mount-bromo"], ["Sea of Sand & crater rim", "Bromo crater", "incl.", "indonesia-bromo-sea-of-sand"]], []], "antarctica": [[], [["Auckland Islands (Enderby Island walk)", "Auckland Islands expedition", "incl.", "antarctica-auckland-islands"]], [["Campbell Island megaherbs & albatross", "Campbell Island expedition", "incl.", "antarctica-campbell-island-motu-ihupuku"]], [["Cape Adare Adélie penguin colony", "Cape Adare Antarctica", "incl.", "antarctica-cape-adare"]], [["Scott's hut, Cape Evans", "Ross Sea Scott hut", "incl.", "antarctica-scott-s-hut-cape-evans"], ["Shackleton's hut, Cape Royds", "Ross Sea expedition", "incl.", "antarctica-shackleton-s-hut"], ["Mount Erebus", "Ross Sea cruise", "incl.", "antarctica-mount-erebus"]], [["Blood Falls, Taylor Glacier (helicopter)", "Ross Sea helicopter Dry Valleys", "incl.*", "antarctica-blood-falls"], ["McMurdo Dry Valleys landing", "McMurdo Dry Valleys helicopter", "incl.*", "antarctica-mcmurdo-dry-valleys"]], [["Ross Ice Shelf", "Ross Ice Shelf cruise", "incl.", "antarctica-ross-ice-shelf"]], []], "colombia": [[["Monserrate at sunset", "Bogota Monserrate tour", "A$15", "colombia-monserrate"], ["Gold Museum", "Bogota Gold Museum tour", "A$3", "colombia-gold-museum-bogota"]], [["Caño Cristales 3-day tour (guides, permits, lodge)", "Caño Cristales tour", "A$1,900–2,450", "colombia-cano-cristales"], ["Guayabero River boat", "La Macarena Guayabero", "incl.", "colombia-guayabero-river-la-macarena"]], [["Cocora Valley wax palms hike", "Cocora Valley tour Salento", "A$10–25", "colombia-cocora-valley"], ["Coffee farm tour", "Salento coffee farm tour", "A$25–40", "colombia-coffee-plantation-quindio-colombia"]], [["Comuna 13 graffiti tour", "Medellin Comuna 13 tour", "A$25–40", "colombia-comuna-13-medellin-graffiti"], ["El Peñol rock, Guatapé", "Guatape tour from Medellin", "A$60–90", "colombia-el-penon-de-guatape"]], [["Walled city of Cartagena", "Cartagena walking tour", "Free", "colombia-walled-city-of-cartagena"], ["Rosario Islands boat day", "Rosario Islands day trip", "A$90–150", "colombia-corales-del-rosario-and-san-bernardo-national-natur"], ["Totumo mud volcano", "Totumo mud volcano tour", "A$40–70", "colombia-totumo-mud-volcano"]], [["Tayrona beaches (Cabo San Juan)", "Tayrona National Park tour", "A$40–60", "colombia-tayrona-national-natural-park"]], [], [["Catatumbo lightning boat night (optional)", "Catatumbo lightning tour", "A$2,500–4,500", "colombia-catatumbo-lightning"]]], "ethiopia": [[["National Museum (Lucy)", "Addis Ababa city tour", "A$10", "ethiopia-national-museum-of-ethiopia"], ["Coffee ceremony", "Addis Ababa coffee ceremony", "A$10", "ethiopia-coffee-ceremony"]], [], [["Erta Ale lava lake (4-day Danakil tour)", "Danakil Depression Erta Ale tour", "A$700–1,200", "ethiopia-erta-ale"]], [["Lake Afrera salt lake", "Danakil Lake Afrera", "incl.", "ethiopia-lake-afrera"]], [["Dallol sulphur springs", "Dallol tour", "incl.", "ethiopia-dallol-hydrothermal-system"], ["Salt caravans at Lake Assale", "Danakil salt flats tour", "incl.", "ethiopia-salt-caravan-ethiopia-camels"]], []], "socotra": [[["Al-Balad old town, Jeddah", "Jeddah Al Balad tour", "Free", "socotra-al-balad-jeddah"]], [["Di Hamri marine reserve snorkel", "Socotra snorkeling", "incl.", "socotra-di-hamri-socotra"]], [["Homhil plateau & infinity pool", "Socotra Homhil", "incl.", "socotra-homhil-socotra"]], [["Arher sand dunes", "Socotra Arher", "incl.", "socotra-arher-socotra-dunes"], ["Hoq Cave", "Socotra Hoq cave", "incl.", "socotra-hoq-cave"]], [["Dragon's blood forest (Firmhin)", "Socotra dragon blood trees", "incl.", "socotra-dracaena-cinnabari"], ["Wadi Dirhur canyon", "Socotra Dixam plateau", "incl.", "socotra-socotra-canyon-wadi"]], [["Detwah Lagoon", "Socotra Detwah lagoon", "incl.", "socotra-detwah-lagoon"]], [["Shu'ab beach by boat (dolphins)", "Socotra Shuab beach boat", "incl.", "socotra-di-hamri-socotra"]], []], "europe": [[["Belém Tower & pastéis de Belém", "Lisbon Belem tour", "A$15", "europe-belem-tower"], ["Pena Palace, Sintra", "Sintra Pena Palace tour", "A$30", "europe-pena-palace"]], [["Benagil sea cave by kayak", "Benagil cave kayak tour", "A$45–70", "europe-benagil-cave-algarve"], ["Ponta da Piedade by boat", "Ponta da Piedade boat tour Lagos", "A$30–45", "europe-ponta-da-piedade"], ["Seven Hanging Valleys trail", "Seven Hanging Valleys hike", "Free", "europe-praia-da-marinha-algarve"]], [["Alhambra", "Alhambra tickets guided tour", "A$30", "europe-alhambra"], ["Mirador San Nicolás sunset (Albaicín)", "Albaicin Sacromonte walking tour", "Free", "europe-albaicin"], ["Flamenco in a Sacromonte cave", "Sacromonte cave flamenco show", "A$40–60", "europe-sacromonte-flamenco-cave"]], [["Pulpí Geode guided visit", "Geoda de Pulpí tour", "A$40–100", "europe-pulpi-geode"]], [["Sagrada Família", "Sagrada Familia tickets tower", "A$45–70", "europe-sagrada-familia"], ["Park Güell", "Park Guell tickets", "A$25", "europe-park-guell"], ["Gothic Quarter & La Boqueria", "Barcelona Gothic Quarter food tour", "Free", "europe-la-boqueria"]], [["Eiffel Tower (summit)", "Eiffel Tower summit ticket", "A$60–80", "europe-eiffel-tower"], ["Louvre", "Louvre museum tickets", "A$40", "europe-louvre"], ["Palace of Versailles", "Versailles tickets", "A$35–50", "europe-palace-of-versailles"], ["Seine cruise at night", "Seine river cruise", "A$25", "europe-seine-river-cruise-night-eiffel"]], [["Mont-Saint-Michel day trip", "Mont Saint Michel day trip from Paris", "A$150–220", "europe-mont-saint-michel"]], [["Staubbach Falls, Lauterbrunnen", "Lauterbrunnen tour", "Free", "europe-staubbach-falls"], ["Trümmelbach Falls (inside the mountain)", "Trummelbach Falls", "A$25", "europe-trummelbach-falls"], ["Jungfraujoch – Top of Europe", "Jungfraujoch ticket", "A$250–330", "europe-jungfraujoch"]], [["Neuschwanstein Castle", "Neuschwanstein Castle tickets tour", "A$30–50", "europe-neuschwanstein-castle"], ["Marienbrücke view", "Neuschwanstein Marienbrucke", "Free", "europe-marienbrucke-neuschwanstein-view"]], [["Marienplatz & old town", "Munich walking tour", "Free", "europe-marienplatz"], ["Hofbräuhaus beer hall", "Munich beer tour", "A$25", "europe-hofbrauhaus-munchen"]], []], "europe2": [[["Gondola on the Grand Canal", "Venice gondola ride", "A$50–80", "europe2-grand-canal-venice"], ["St Mark's Basilica", "St Marks Basilica tour", "A$10", "europe2-st-mark-s-basilica"]], [["Seceda ridge cable car", "Seceda Dolomites tour", "A$65", "europe2-seceda"], ["Lago di Braies", "Lago di Braies Dolomites tour", "A$15", "europe2-lago-di-braies"], ["Tre Cime di Lavaredo loop", "Tre Cime di Lavaredo hike", "A$50", "europe2-tre-cime-di-lavaredo"]], [["Leaning Tower of Pisa (climb)", "Leaning Tower of Pisa tickets", "A$35", "europe2-leaning-tower-of-pisa"], ["Florence Cathedral dome climb", "Florence Duomo dome climb", "A$45", "europe2-florence-cathedral"], ["Ponte Vecchio at sunset", "Florence walking tour", "Free", "europe2-ponte-vecchio"]], [["Colosseum & Roman Forum", "Colosseum arena tour", "A$40–70", "europe2-colosseum"], ["Vatican Museums & Sistine Chapel", "Vatican Museums Sistine Chapel tickets", "A$45–80", "europe2-sistine-chapel"], ["St Peter's Basilica dome", "St Peters Basilica dome climb", "A$20", "europe2-st-peter-s-basilica"], ["Trevi Fountain", "Rome walking tour Trevi", "Free", "europe2-trevi-fountain"]], [["Plitvice Lakes waterfalls", "Plitvice Lakes tour", "A$65", "europe2-plitvice-lakes-national-park"]], [["Diocletian's Palace, Split", "Split walking tour", "Free", "europe2-diocletian-s-palace"], ["Blue Cave (Biševo) boat day", "Blue Cave tour from Split", "A$110–150", "europe2-bisevo-blue-cave"]], [["Acropolis & Parthenon", "Acropolis tickets guided tour", "A$50", "europe2-acropolis-of-athens"], ["Acropolis Museum", "Acropolis Museum tickets", "A$35", "europe2-acropolis-museum"]], [["Meteora monasteries on rock pillars", "Meteora sunset tour", "A$40–60", "europe2-meteora"]], [["Navagio shipwreck beach (viewpoint + boat)", "Navagio beach boat tour", "A$30–50", "europe2-navagio"], ["Blue Caves of Zakynthos", "Zakynthos Blue Caves boat", "incl.", "europe2-blue-caves-zakynthos"]], [["Cappadocia sunrise balloon", "Cappadocia hot air balloon", "A$250–450", "europe2-cappadocia-hot-air-balloons-sunrise"], ["Göreme Open-Air Museum", "Goreme open air museum tour", "A$35", "europe2-goreme-open-air-museum"], ["Derinkuyu underground city", "Cappadocia red tour Derinkuyu", "A$25", "europe2-derinkuyu-underground-city"]], [["Hagia Sophia", "Hagia Sophia tour", "A$40", "europe2-hagia-sophia"], ["Bosphorus cruise at sunset", "Bosphorus sunset cruise", "A$15–30", "europe2-bosphorus"], ["Grand Bazaar", "Istanbul Grand Bazaar tour", "Free", "europe2-grand-bazaar-istanbul"]], []]};
+const HOME = {n:"Sydney", ll:[-33.87,151.21]};
+
+const TRIPS = [
+{
+ id:"thailand", name:"Thailand – Lanterns & Islands", emoji:"🏮", color:"#ffb347",
+ when:"Mid-November (Yi Peng festival)", length:"15 days (+2 optional)", dates:"Wed 10 – Wed 24 Nov 2027",
+ summary:"Thousands of sky lanterns over Chiang Mai on the full moon, then limestone cliffs, lagoons and turquoise water in the Andaman Sea. Bangkok skipped.",
+ highlights:[
+  ["Mass sky-lantern release on the full moon (14 Nov 2027)",0],
+  ["Loy Krathong: candle boats floating on the Ping River",0],
+  ["Railay: beaches you can only reach by boat, cliffs and rock climbing",0],
+  ["Maya Bay & Pileh Lagoon by private early longtail",0],
+  ["Bua Tong 'Sticky Waterfall': you can walk straight up it",1],
+  ["Similan Islands: Thailand's best snorkelling",1],
+  ["Khao Sok: floating bungalows on a jungle lake (optional)",1]
+ ],
+ stops:[
+  {n:"Chiang Mai", ll:[18.79,98.99], w:"Chiang Mai"},
+  {n:"Doi Inthanon", ll:[18.59,98.49], w:"Doi Inthanon National Park"},
+  {n:"Sticky Waterfall", ll:[19.07,99.08], w:"Bua Tong Waterfall"},
+  {n:"Chiang Rai (White Temple)", ll:[19.82,99.76], w:"Wat Rong Khun"},
+  {n:"Railay, Krabi", ll:[8.01,98.84], w:"Railay Beach"},
+  {n:"Hong Islands", ll:[8.08,98.67], w:"Phang Nga Bay"},
+  {n:"Koh Phi Phi", ll:[7.74,98.77], w:"Phi Phi Islands"},
+  {n:"Maya Bay", ll:[7.68,98.77], w:"Maya Bay"},
+  {n:"Phang Nga Bay", ll:[8.27,98.50], w:"Ao Phang Nga National Park"},
+  {n:"Similan Islands", ll:[8.65,97.64], w:"Mu Ko Similan National Park"},
+  {n:"Phuket", ll:[7.88,98.39], w:"Phuket province"},
+ ],
+ route:[0,1,0,2,3,0,4,5,4,6,7,6,10,8,10,9,10],
+ days:[
+  {d:"Day 1 · Wed 10 Nov", s:0, p:"Arrive Chiang Mai", t:"Fly Sydney → Chiang Mai (connect via Bangkok, Singapore or KL). Street-food dinner at Warorot Market."},
+  {d:"Day 2 · Thu 11 Nov", s:0, p:"Old City & Doi Suthep", t:"Wat Chedi Luang, Wat Phra Singh, then Doi Suthep temple for sunset over the city."},
+  {d:"Day 3 · Fri 12 Nov", s:0, p:"Elephant Nature Park", t:"Full day at an ethical sanctuary: feeding, walking and bathing elephants. No riding."},
+  {d:"Day 4 · Sat 13 Nov", s:1, p:"Doi Inthanon", t:"Thailand's highest peak, Wachirathan waterfall, the twin royal pagodas and Karen hill villages. Yi Peng starts in the evening."},
+  {d:"Day 5 · Sun 14 Nov 🏮", s:0, p:"Full moon: lantern release", t:"Ticketed mass lantern release outside the city (book early, this is the big spend). Free releases also happen around Tha Phae Gate and Nawarat Bridge. Sunday Walking Street is on too."},
+  {d:"Day 6 · Mon 15 Nov", s:0, p:"Cooking class + Loy Krathong", t:"Morning Lanna cooking class on a farm. Night: parade and floating krathongs on the Ping River."},
+  {d:"Day 7 · Tue 16 Nov", s:2, p:"Sticky Waterfall + Chiang Rai", t:"Early stop at Bua Tong Sticky Waterfall (walk up it barefoot), then the White Temple (Wat Rong Khun), Blue Temple and the Black House. A long but unique day."},
+  {d:"Day 8 · Wed 17 Nov", s:4, p:"Fly to Krabi → Railay", t:"Direct flight Chiang Mai → Krabi, then a longtail boat to Railay. Sunset at Railay West."},
+  {d:"Day 9 · Thu 18 Nov", s:4, p:"Railay", t:"Phra Nang Cave beach, the viewpoint & hidden lagoon scramble, half-day rock climbing for beginners."},
+  {d:"Day 10 · Fri 19 Nov", s:5, p:"Hong Islands", t:"Private longtail boat: Hong lagoon, kayaking, sandbars and quiet beaches."},
+  {d:"Day 11 · Sat 20 Nov", s:6, p:"Ferry to Koh Phi Phi", t:"Afternoon ferry. Hike to the Phi Phi viewpoint for sunset."},
+  {d:"Day 12 · Sun 21 Nov", s:7, p:"Maya Bay & Pileh Lagoon", t:"Private boat at 7am, ahead of the crowds (no swimming at Maya Bay). Pileh Lagoon swim, then snorkelling at Bamboo Island."},
+  {d:"Day 13 · Mon 22 Nov", s:8, p:"Ferry to Phuket + Phang Nga Bay", t:"Sea-canoe tour through the hongs (cave lagoons) of Phang Nga Bay, with candle floats at dusk."},
+  {d:"Day 14 · Tue 23 Nov", s:9, p:"Similan Islands", t:"Early speedboat day: granite boulders, white sand, turtles and clear water."},
+  {d:"Day 15 · Wed 24 Nov", s:10, p:"Fly home", t:"Phuket → Sydney. ➕ Optional: add 2 nights at Khao Sok lake before Phuket."},
+ ],
+ food:["Khao soi","Sai oua sausage","Khantoke dinner","Nam prik noom","Massaman curry","Gaeng som","Grilled seafood","Mango sticky rice","Roti"],
+ tips:["Book the lantern event and Chiang Mai hotels 4–6 months ahead.","Open-jaw flights: fly into Chiang Mai, out of Phuket.","Expect short showers at the beaches; it's the end of the rainy season.","Dress modestly at temples (shoulders and knees covered)."],
+ yt:"Yi Peng Chiang Mai lantern festival Railay Phi Phi"
+},
+{
+ id:"peru", name:"Peru + Bolivia – Andes & Salt Flats", emoji:"🦙", color:"#ff5e7e",
+ when:"Late March – April (compromise)", length:"17 days", dates:"Suggested: Apr 2028",
+ summary:"Machu Picchu, Rainbow Mountain and Lake Titicaca, then 3 days crossing the Uyuni salt flat and coloured lagoons into Chile's Atacama Desert.",
+ highlights:[
+  ["Machu Picchu at sunrise (+ Huayna Picchu climb)",0],
+  ["Vinicunca Rainbow Mountain + Red Valley",0],
+  ["Salar de Uyuni: possible mirror effect in April",0],
+  ["Humantay Lake: a turquoise glacier lake",1],
+  ["Uros floating reed islands on Lake Titicaca",1],
+  ["Laguna Colorada: a red lake full of flamingos",1],
+  ["Valle de la Luna in the Atacama at sunset",1]
+ ],
+ stops:[
+  {n:"Lima", ll:[-12.05,-77.04], w:"Lima"},
+  {n:"Cusco", ll:[-13.53,-71.97], w:"Cusco"},
+  {n:"Sacred Valley", ll:[-13.26,-72.26], w:"Sacred Valley"},
+  {n:"Machu Picchu", ll:[-13.16,-72.55], w:"Machu Picchu"},
+  {n:"Rainbow Mountain", ll:[-13.87,-71.30], w:"Vinicunca"},
+  {n:"Humantay Lake", ll:[-13.38,-72.58], w:"Salkantay"},
+  {n:"Puno / Titicaca", ll:[-15.84,-70.02], w:"Lake Titicaca"},
+  {n:"La Paz", ll:[-16.50,-68.15], w:"La Paz"},
+  {n:"Salar de Uyuni", ll:[-20.25,-67.60], w:"Salar de Uyuni"},
+  {n:"Laguna Colorada", ll:[-22.20,-67.78], w:"Laguna Colorada"},
+  {n:"San Pedro de Atacama", ll:[-22.91,-68.20], w:"San Pedro de Atacama"},
+ ],
+ route:[0,1,2,3,1,4,1,5,1,6,7,8,9,10],
+ days:[
+  {d:"Day 1", s:0, p:"Arrive Lima", t:"Sydney → Santiago → Lima. Ceviche lunch in Miraflores, sunset on the cliffs."},
+  {d:"Day 2", s:1, p:"Fly to Cusco", t:"Take it easy (3,400 m). Coca tea, San Blas and the Plaza de Armas."},
+  {d:"Day 3", s:2, p:"Sacred Valley", t:"Pisac ruins and market, Moray terraces, Maras salt pans, Ollantaytambo."},
+  {d:"Day 4", s:3, p:"Train to Aguas Calientes", t:"Scenic Vistadome train. Hot springs at night."},
+  {d:"Day 5", s:3, p:"Machu Picchu", t:"First bus up for sunrise. Huayna Picchu climb (book months ahead). Train back to Cusco."},
+  {d:"Day 6", s:1, p:"Cusco rest day", t:"Sacsayhuamán, San Pedro market, a pisco sour class."},
+  {d:"Day 7", s:4, p:"Rainbow Mountain", t:"Leave 4am; hike to 5,036 m. Add the Red Valley loop. Go after 5 days of acclimatising."},
+  {d:"Day 8", s:5, p:"Humantay Lake", t:"Day hike to a turquoise lake under the Salkantay glacier."},
+  {d:"Day 9", s:6, p:"Bus to Puno", t:"Scenic 'Route of the Sun' bus with stops at La Raya pass."},
+  {d:"Day 10", s:6, p:"Lake Titicaca", t:"Uros floating islands + Taquile Island. Homestay optional."},
+  {d:"Day 11", s:7, p:"To La Paz via Copacabana", t:"Cross the border by the lake; ride the Mi Teleférico cable cars at night."},
+  {d:"Day 12", s:8, p:"Fly to Uyuni", t:"Train cemetery, salt hotel. Sunset on the salt."},
+  {d:"Day 13", s:8, p:"Salt flat (day 1 of tour)", t:"Incahuasi cactus island, perspective photos, mirror effect if there's water."},
+  {d:"Day 14", s:9, p:"Lagoons (day 2)", t:"Flamingo lagoons, Árbol de Piedra, Laguna Colorada."},
+  {d:"Day 15", s:10, p:"Geysers → Atacama (day 3)", t:"Sol de Mañana geysers at dawn, hot springs, Laguna Verde, border into Chile."},
+  {d:"Day 16", s:10, p:"Atacama", t:"Valle de la Luna at sunset; stargazing tour (some of the clearest skies on Earth)."},
+  {d:"Day 17", s:10, p:"Fly home", t:"Calama → Santiago → Sydney."},
+ ],
+ food:["Ceviche","Lomo saltado","Ají de gallina","Anticuchos","Cuy (guinea pig)","Alpaca steak","Salteñas","Sopa de quinua","Pisco sour"],
+ tips:["Go up in altitude gradually; do Rainbow Mountain late in the Cusco stay.","Book Machu Picchu + Huayna Picchu tickets and trains 3–4 months ahead.","For a guaranteed mirror at Uyuni, go Jan–Mar instead (Peru will be rainy).","The Uyuni→Atacama tour is basic: pack warm layers (below 0 °C at night)."],
+ yt:"Machu Picchu Rainbow Mountain Salar de Uyuni travel"
+},
+{
+ id:"brazil", name:"Brazil – Rio, Waterfalls, Dunes & Açaí", emoji:"🌊", color:"#3ddc84",
+ when:"June – July", length:"16 days", dates:"Suggested: Jun–Jul",
+ summary:"Christ the Redeemer and Sugarloaf in Rio, Iguaçu Falls, the canyons and waterfalls of Chapada dos Veadeiros, real açaí in Belém and the lagoon-filled dunes of Lençóis Maranhenses.",
+ highlights:[
+  ["Christ the Redeemer at opening time",0],
+  ["Sugarloaf cable car at sunset",0],
+  ["Iguaçu Falls from both sides + Devil's Throat",0],
+  ["Chapada dos Veadeiros: canyons, crystals and waterfalls",0],
+  ["Real açaí at Ver-o-Peso market, Belém",0],
+  ["Lençóis Maranhenses: white dunes full of blue lagoons",1],
+  ["Vale da Lua: moon-like rock formations",1]
+ ],
+ stops:[
+  {n:"Rio de Janeiro", ll:[-22.95,-43.21]},
+  {n:"Foz do Iguaçu", ll:[-25.69,-54.44]},
+  {n:"Chapada dos Veadeiros", ll:[-14.13,-47.51]},
+  {n:"Belém", ll:[-1.46,-48.49]},
+  {n:"Lençóis Maranhenses", ll:[-2.53,-43.12]},
+  {n:"São Luís", ll:[-2.53,-44.30]},
+ ],
+ route:[0,1,2,3,5,4,5],
+ days:[
+  {d:"Days 1–3", s:0, p:"Rio de Janeiro", t:"Fly Sydney → Santiago → Rio. Christ the Redeemer on the first train (beats crowds and cloud), Sugarloaf at sunset, Ipanema and the Arpoador rock at sunset, Santa Teresa and the Selarón Steps."},
+  {d:"Days 4–6", s:1, p:"Foz do Iguaçu", t:"Fly Rio → Foz. Brazilian side panorama, Argentine side + Devil's Throat walkway, Macuco boat ride under the falls, Parque das Aves."},
+  {d:"Days 7–10", s:2, p:"Chapada dos Veadeiros", t:"Fly to Brasília, drive to Alto Paraíso. Cachoeira Santa Bárbara (turquoise pools), Vale da Lua, Saltos do Rio Preto, sunset at Jardim de Maytrea."},
+  {d:"Days 11–12", s:3, p:"Belém", t:"Ver-o-Peso market at dawn: açaí with fried fish and farinha. Estação das Docas, Ilha do Combu by boat."},
+  {d:"Days 13–15", s:4, p:"Lençóis Maranhenses", t:"Fly to São Luís, transfer to Barreirinhas. Lagoa Bonita & Lagoa Azul dune circuits at sunset, Rio Preguiças boat trip to Caburé."},
+  {d:"Day 16", s:5, p:"São Luís → home", t:"Morning in the tiled historic centre, then fly São Luís → São Paulo → Sydney."},
+ ],
+ food:["Açaí with fried fish","Tacacá","Pato no tucupi","Maniçoba","Feijoada","Pão de queijo","Pequi rice","Arroz de cuxá","Biscoito Globo & mate on the beach"],
+ tips:["Lençóis lagoons are fullest June–August; they dry up by November.","Hire local guides in Veadeiros: required for many trails.","Domestic flights are the big cost; book early on LATAM/GOL/Azul.","➕ Bonito (MS), with snorkelling in crystal-clear rivers, can be added after Foz (+3 days)."],
+ yt:"Rio de Janeiro Lençóis Maranhenses Chapada dos Veadeiros Iguaçu travel"
+},
+
+{
+ id:"india", name:"India + Sri Lanka", emoji:"🕌", color:"#c58cff",
+ when:"January – March", length:"17 days", dates:"Suggested: Feb",
+ summary:"The Taj Mahal at sunrise and Rajasthan's palaces, then Sri Lanka's rock fortress, tea-country train, leopards and whales.",
+ highlights:[
+  ["Taj Mahal at sunrise (closed Fridays)",0],
+  ["Amber Fort and the pink city of Jaipur",0],
+  ["Sigiriya Lion Rock climb",0],
+  ["Kandy → Ella train through tea plantations",0],
+  ["Nine Arch Bridge and Little Adam's Peak",0],
+  ["Leopards in Yala National Park",1],
+  ["Blue whale watching off Mirissa",1]
+ ],
+ stops:[
+  {n:"Delhi", ll:[28.61,77.21], w:"Delhi"},
+  {n:"Agra (Taj Mahal)", ll:[27.17,78.04], w:"Taj Mahal"},
+  {n:"Jaipur", ll:[26.91,75.79], w:"Amber Fort"},
+  {n:"Sigiriya", ll:[7.96,80.76], w:"Sigiriya"},
+  {n:"Kandy", ll:[7.29,80.63], w:"Kandy"},
+  {n:"Ella", ll:[6.87,81.05], w:"Nine Arch Bridge"},
+  {n:"Yala", ll:[6.37,81.52], w:"Yala National Park"},
+  {n:"Mirissa", ll:[5.95,80.46], w:"Mirissa"},
+  {n:"Colombo", ll:[6.93,79.86], w:"Colombo"},
+ ],
+ route:[0,1,2,3,4,5,6,7,8],
+ days:[
+  {d:"Days 1–2", s:0, p:"Delhi", t:"Old Delhi rickshaw + street food in Chandni Chowk, Humayun's Tomb, Qutub Minar."},
+  {d:"Days 3–4", s:1, p:"Agra", t:"Taj Mahal at sunrise, Agra Fort, sunset view from Mehtab Bagh. Fatehpur Sikri on the way out."},
+  {d:"Days 5–6", s:2, p:"Jaipur", t:"Amber Fort, Hawa Mahal, City Palace, ➕ sunrise hot-air balloon over the forts."},
+  {d:"Days 7–8", s:3, p:"Fly to Colombo → Sigiriya", t:"Lion Rock climb at dawn, Pidurangala rock at sunset, Dambulla cave temples."},
+  {d:"Day 9", s:4, p:"Kandy", t:"Temple of the Tooth, botanical gardens, a Kandyan dance show."},
+  {d:"Days 10–11", s:5, p:"Train to Ella", t:"The famous blue train (book reserved seats). Nine Arch Bridge, Little Adam's Peak, Ravana Falls."},
+  {d:"Day 12", s:6, p:"Yala safari", t:"Afternoon + morning jeep safaris: leopards, elephants, sloth bears."},
+  {d:"Days 13–15", s:7, p:"Mirissa beaches", t:"Whale-watching boat at dawn, Coconut Tree Hill, Secret Beach, day trip to Galle Fort."},
+  {d:"Days 16–17", s:8, p:"Colombo → home", t:"Galle Face Green street food, fly Colombo → Sydney."},
+ ],
+ food:["Butter chicken","Chole bhature","Thali","Lassi","Laal maas","Kottu roti","Hoppers","Rice & curry","Lamprais"],
+ tips:["Book the Kandy–Ella train early (or use an agent for reserved seats).","India e-visa and Sri Lanka ETA both needed.","Hire a driver for the Golden Triangle; much easier than trains.","Whale season off Mirissa is roughly Dec–Apr."],
+ yt:"Taj Mahal Jaipur Sri Lanka Ella train travel"
+},
+{
+ id:"egypt", name:"Egypt + Jordan", emoji:"🏜️", color:"#ffd84d",
+ status:["caution","Smartraveller (Jul 2026): Jordan – Reconsider your need to travel; Egypt – high degree of caution.","https://www.smartraveller.gov.au/destinations/middle-east/jordan"],
+ when:"October – April", length:"15 days", dates:"Suggested: Oct–Nov or Mar",
+ summary:"Pyramids, a Nile cruise, the temples of Abu Simbel and the Red Sea, then Petra, a night in Wadi Rum's desert and floating in the Dead Sea.",
+ highlights:[
+  ["Giza pyramids + Grand Egyptian Museum",0],
+  ["Abu Simbel temples",0],
+  ["Nile cruise Aswan → Luxor",0],
+  ["Petra: the Treasury, the Monastery, Petra by Night",0],
+  ["Sunrise hot-air balloon over Luxor's Valley of the Kings",1],
+  ["Red Sea coral snorkelling",1],
+  ["Bubble-tent night in Wadi Rum (Mars-like desert)",1]
+ ],
+ stops:[
+  {n:"Cairo / Giza", ll:[29.98,31.13], w:"Giza pyramid complex"},
+  {n:"Aswan", ll:[24.09,32.90], w:"Aswan"},
+  {n:"Abu Simbel", ll:[22.34,31.63], w:"Abu Simbel"},
+  {n:"Luxor", ll:[25.69,32.64], w:"Valley of the Kings"},
+  {n:"Hurghada (Red Sea)", ll:[27.26,33.81], w:"Hurghada"},
+  {n:"Amman", ll:[31.95,35.93], w:"Amman"},
+  {n:"Dead Sea", ll:[31.56,35.55], w:"Dead Sea"},
+  {n:"Petra", ll:[30.33,35.44], w:"Petra"},
+  {n:"Wadi Rum", ll:[29.58,35.42], w:"Wadi Rum"},
+ ],
+ route:[0,1,2,1,3,4,5,6,7,8,5],
+ days:[
+  {d:"Days 1–3", s:0, p:"Cairo & Giza", t:"Pyramids + Sphinx (go inside the Great Pyramid), Grand Egyptian Museum, Khan el-Khalili bazaar."},
+  {d:"Day 4", s:1, p:"Fly to Aswan", t:"Philae temple, felucca sail at sunset, Nubian village."},
+  {d:"Day 5", s:2, p:"Abu Simbel", t:"Early drive or flight; Ramses II's giant temples."},
+  {d:"Days 6–8", s:3, p:"Nile cruise → Luxor", t:"Kom Ombo, Edfu, then ➕ sunrise balloon, Valley of the Kings, Karnak and Luxor temples."},
+  {d:"Days 9–10", s:4, p:"Red Sea", t:"Drive to Hurghada: snorkel Giftun Island reefs, relax."},
+  {d:"Day 11", s:5, p:"Fly to Amman", t:"Citadel, Roman theatre, Rainbow Street dinner."},
+  {d:"Day 12", s:6, p:"Dead Sea", t:"Float, mud, sunset over the lowest point on Earth. Drive the King's Highway south."},
+  {d:"Day 13", s:7, p:"Petra", t:"Siq → Treasury → Monastery (800 steps). Petra by Night (Mon/Wed/Thu)."},
+  {d:"Day 14", s:8, p:"Wadi Rum", t:"4x4 desert tour, sandboarding, Bedouin zarb dinner, sleep in a bubble tent."},
+  {d:"Day 15", s:5, p:"Fly home", t:"Drive to Amman airport (or fly from Aqaba)."},
+ ],
+ food:["Koshari","Ful medames","Ta'ameya (falafel)","Molokhia","Feteer","Mansaf","Zarb (Bedouin BBQ)","Knafeh","Maqluba"],
+ tips:["Get the Jordan Pass: visa + Petra entry in one.","Avoid June–August (40 °C+).","Check Smartraveller for both countries before booking.","Book the Luxor balloon directly the day before; it's cheap there."],
+ yt:"Egypt pyramids Abu Simbel Petra Wadi Rum travel"
+},
+{
+ id:"safari", name:"Safari – Tanzania, Lake Natron + Zanzibar", emoji:"🦁", color:"#ff8a3d",
+ when:"July – October", length:"15 days", dates:"Suggested: Aug–Sep",
+ summary:"Great Migration river crossings in the northern Serengeti, the Ngorongoro Crater, flamingos on blood-red Lake Natron under an active volcano, then white-sand beaches in Zanzibar.",
+ highlights:[
+  ["Wildebeest crossing the Mara River (Aug–Sep)",0],
+  ["Ngorongoro Crater: the 'Big Five' in one day",0],
+  ["Tarangire elephants and baobab trees",0],
+  ["Sunrise hot-air balloon over the Serengeti",1],
+  ["Lake Natron: red soda lake, flamingos, Ol Doinyo Lengai volcano",1],
+  ["Zanzibar: Stone Town + turquoise beaches",0],
+  ["Swim with turtles at Nungwi / sandbank picnic",1],
+  ["Alternative: Botswana + Victoria Falls",1]
+ ],
+ stops:[
+  {n:"Arusha", ll:[-3.37,36.68], w:"Arusha"},
+  {n:"Tarangire", ll:[-3.83,36.00], w:"Tarangire National Park"},
+  {n:"Central Serengeti", ll:[-2.33,34.83], w:"Serengeti National Park"},
+  {n:"Northern Serengeti (Mara River)", ll:[-1.60,34.90], w:"Great Migration"},
+  {n:"Ngorongoro Crater", ll:[-3.17,35.58], w:"Ngorongoro Conservation Area"},
+  {n:"Zanzibar", ll:[-6.16,39.19], w:"Stone Town"},
+  {n:"Lake Natron", ll:[-2.42,36.05]},
+ ],
+ route:[0,1,2,3,4,6,0,5],
+ days:[
+  {d:"Day 1", s:0, p:"Arrive Arusha", t:"Fly Sydney → (Doha/Dubai/Joburg) → Kilimanjaro. Lodge with a view of Mt Meru."},
+  {d:"Day 2", s:1, p:"Tarangire", t:"Huge elephant herds and giant baobabs."},
+  {d:"Days 3–4", s:2, p:"Central Serengeti", t:"Big cats in the Seronera valley. ➕ Sunrise balloon with a bush breakfast."},
+  {d:"Days 5–7", s:3, p:"Northern Serengeti", t:"Mara River crossings: wildebeest and crocodiles. Stay in a tented camp."},
+  {d:"Day 8", s:4, p:"Ngorongoro Crater", t:"Descend into the crater for rhinos, lions and flamingos."},
+  {d:"Days 9–10", s:6, p:"Lake Natron", t:"Drive down the Rift escarpment to Engaresero. Flamingo walk on the soda flats, Ngare Sero waterfall hike, 3.7 m-year-old footprints. Optional midnight climb of Ol Doinyo Lengai for sunrise."},
+  {d:"Days 11–14", s:5, p:"Zanzibar", t:"Stone Town spice tour + night food market, Nungwi beach, Mnemba snorkelling, sandbank picnic, The Rock restaurant."},
+  {d:"Day 15", s:5, p:"Fly home", t:"Zanzibar → Sydney (one stop)."},
+ ],
+ food:["Nyama choma","Ugali","Mishkaki skewers","Chipsi mayai","Zanzibar pizza","Urojo soup","Pilau","Octopus curry","Fresh coconut"],
+ tips:["Safari lodges book out 9–12 months ahead for Aug–Sep.","Fly-in between parks saves long drives (worth the spend).","Neutral colours; soft bags for small planes (15 kg limit).","Check yellow fever and malaria advice with a travel GP."],
+ yt:"Serengeti great migration river crossing Zanzibar travel"
+},
+{
+ id:"china", name:"China – Surreal Landscapes", emoji:"🐉", color:"#ff4d4d",
+ when:"April – May or Sept – mid Oct", length:"17 days", dates:"Suggested: May or late Sep",
+ summary:"The Great Wall, rainbow-striped mountains, turquoise lakes, the 'Avatar' pillars of Zhangjiajie and the karst rivers of Guilin.",
+ highlights:[
+  ["Great Wall at Mutianyu (+ toboggan down)",0],
+  ["Zhangye Danxia rainbow mountains",1],
+  ["Giant pandas in Chengdu",0],
+  ["Jiuzhaigou's turquoise lakes and waterfalls",1],
+  ["Zhangjiajie 'Avatar' pillars + glass bridge",1],
+  ["Li River bamboo raft between karst peaks",0],
+  ["Sichuan hotpot night",0]
+ ],
+ stops:[
+  {n:"Beijing", ll:[39.90,116.40], w:"Forbidden City"},
+  {n:"Great Wall (Mutianyu)", ll:[40.43,116.56], w:"Mutianyu"},
+  {n:"Zhangye Danxia", ll:[38.98,100.07], w:"Zhangye National Geopark"},
+  {n:"Chengdu", ll:[30.57,104.07], w:"Chengdu Research Base of Giant Panda Breeding"},
+  {n:"Jiuzhaigou", ll:[33.26,103.92], w:"Jiuzhaigou"},
+  {n:"Zhangjiajie", ll:[29.32,110.43], w:"Zhangjiajie National Forest Park"},
+  {n:"Guilin / Yangshuo", ll:[24.78,110.50], w:"Li River"},
+ ],
+ route:[0,1,0,2,3,4,3,5,6],
+ days:[
+  {d:"Days 1–3", s:0, p:"Beijing", t:"Forbidden City, Temple of Heaven, hutong food walk, Peking duck. Day 2: Great Wall at Mutianyu."},
+  {d:"Days 4–5", s:2, p:"Zhangye", t:"Fly via Lanzhou. Rainbow mountains at sunset, Bingou Danxia canyon."},
+  {d:"Days 6–7", s:3, p:"Chengdu", t:"Panda base at opening time, Jinli street, hotpot, Sichuan opera face-changing."},
+  {d:"Days 8–9", s:4, p:"Jiuzhaigou", t:"Fly or high-speed train. Five Flower Lake, Nuorilang Falls, Long Lake."},
+  {d:"Days 10–12", s:5, p:"Zhangjiajie", t:"Avatar Hallelujah Mountain, Bailong glass elevator, Tianmen Mountain + glass skywalk, the Grand Canyon glass bridge."},
+  {d:"Days 13–16", s:6, p:"Guilin & Yangshuo", t:"Li River cruise, bamboo raft on Yulong River, cycling through rice fields, Longji rice terraces day trip."},
+  {d:"Day 17", s:6, p:"Fly home", t:"Guilin → Guangzhou → Sydney."},
+ ],
+ food:["Peking duck","Jianbing","Lanzhou beef noodles","Sichuan hotpot","Mapo tofu","Dan dan noodles","Guilin rice noodles","Beer fish (Yangshuo)","Xiaolongbao"],
+ tips:["Avoid Golden Week (1–7 Oct) and Labour Day week (early May).","Set up Alipay/WeChat Pay and a VPN-ready eSIM before going.","Check current visa rules for your passport.","High-speed trains are fast and cheap; book on Trip.com."],
+ yt:"Zhangjiajie Zhangye rainbow mountains Jiuzhaigou Guilin travel"
+},
+{
+ id:"nz", name:"New Zealand – South Island Road Trip", emoji:"🏔️", color:"#38d6ff",
+ when:"December – March", length:"12 days", dates:"Suggested: Feb–Mar",
+ summary:"Glowworm caves and geothermal Rotorua, then a campervan loop through fiords, glaciers, alpine lakes and dark-sky stargazing.",
+ highlights:[
+  ["Waitomo glowworm caves (black-water rafting)",1],
+  ["Rotorua geysers and boiling mud",0],
+  ["Milford Sound cruise or scenic flight",0],
+  ["Roys Peak / Wanaka tree",0],
+  ["Hooker Valley Track to Mt Cook",0],
+  ["Lake Tekapo dark-sky stargazing",1],
+  ["Queenstown: bungy, jet boat, Fergburger",0]
+ ],
+ stops:[
+  {n:"Auckland", ll:[-36.85,174.76], w:"Auckland"},
+  {n:"Waitomo", ll:[-38.26,175.10], w:"Waitomo Glowworm Caves"},
+  {n:"Rotorua", ll:[-38.14,176.25], w:"Rotorua"},
+  {n:"Queenstown", ll:[-45.03,168.66], w:"Queenstown, New Zealand"},
+  {n:"Milford Sound", ll:[-44.67,167.93], w:"Milford Sound"},
+  {n:"Wanaka", ll:[-44.70,169.13], w:"Wānaka"},
+  {n:"Mt Cook", ll:[-43.73,170.10], w:"Aoraki / Mount Cook"},
+  {n:"Lake Tekapo", ll:[-44.00,170.48], w:"Lake Tekapo"},
+  {n:"Christchurch", ll:[-43.53,172.64], w:"Christchurch"},
+ ],
+ route:[0,1,2,3,4,3,5,6,7,8],
+ days:[
+  {d:"Day 1", s:0, p:"Arrive Auckland", t:"3 h flight from Sydney. Pick up a car, drive south."},
+  {d:"Day 2", s:1, p:"Waitomo", t:"Black-water rafting under glowworms."},
+  {d:"Day 3", s:2, p:"Rotorua", t:"Wai-O-Tapu colour pools, Te Puia geysers, hāngī dinner, Polynesian Spa."},
+  {d:"Day 4", s:3, p:"Fly to Queenstown", t:"Pick up the campervan. Skyline gondola + luge at sunset."},
+  {d:"Day 5", s:4, p:"Milford Sound", t:"Drive or fly-cruise-fly; kayak if calm."},
+  {d:"Day 6", s:3, p:"Queenstown adventure", t:"Shotover jet boat, Kawarau bungy, Glenorchy drive."},
+  {d:"Days 7–8", s:5, p:"Wanaka", t:"Roys Peak sunrise hike, That Wanaka Tree, Blue Pools on the Haast road."},
+  {d:"Day 9", s:6, p:"Mt Cook", t:"Hooker Valley Track to the glacier lake; ➕ glacier ski-plane landing."},
+  {d:"Days 10–11", s:7, p:"Lake Tekapo", t:"Church of the Good Shepherd, Tekapo Springs, night stargazing tour at Mt John."},
+  {d:"Day 12", s:8, p:"Christchurch → home", t:"Drop the van, fly to Sydney."},
+ ],
+ food:["Hāngī","Lamb shank","Green-lipped mussels","Bluff oysters","Fergburger","Whitebait fritter","Pavlova","Hokey pokey ice cream","Flat white"],
+ tips:["Book campervans early for Feb–Mar.","Milford weather changes fast; keep a spare day.","Need an NZeTA? Not for Australian residents with an Aussie passport; check for yours.","Download offline maps; mountain areas have no signal."],
+ yt:"New Zealand South Island road trip Milford Sound Tekapo"
+},
+{
+ id:"canada", name:"Canada – Spotted Lake, Rockies, Auroras & Niagara", emoji:"🍁", color:"#5b8cff",
+ when:"Mid August – early September", length:"17 days", dates:"Suggested: mid–late Aug",
+ summary:"Fly direct to Vancouver, see the polka-dot Spotted Lake near Osoyoos, drive into the Rockies for glacier lakes and the Icefields Parkway, then chase the northern lights in Yellowknife and finish at Niagara Falls.",
+ highlights:[
+  ["Spotted Lake: hundreds of coloured mineral pools (summer only)",1],
+  ["Moraine Lake at sunrise",0],
+  ["Lake Louise canoe + Plain of Six Glaciers hike",0],
+  ["Icefields Parkway + walk on the Athabasca Glacier",1],
+  ["Maligne Lake & Spirit Island, Jasper",0],
+  ["Northern lights from Yellowknife",1],
+  ["Niagara Falls boat into the mist",0]
+ ],
+ stops:[
+  {n:"Vancouver", ll:[49.28,-123.12]},
+  {n:"Spotted Lake (Osoyoos)", ll:[49.08,-119.57]},
+  {n:"Banff", ll:[51.18,-115.57]},
+  {n:"Lake Louise / Moraine", ll:[51.42,-116.18]},
+  {n:"Icefields Parkway", ll:[52.22,-117.23]},
+  {n:"Jasper", ll:[52.87,-118.08]},
+  {n:"Edmonton", ll:[53.55,-113.49]},
+  {n:"Yellowknife", ll:[62.45,-114.37]},
+  {n:"Toronto", ll:[43.65,-79.38]},
+  {n:"Niagara Falls", ll:[43.08,-79.07]},
+ ],
+ route:[0,1,2,3,4,5,6,7,8,9,8],
+ days:[
+  {d:"Day 1", s:0, p:"Arrive Vancouver", t:"Direct flight Sydney → Vancouver (~14 h). Pick up the car, ride the Stanley Park seawall at sunset."},
+  {d:"Day 2", s:1, p:"Spotted Lake & Osoyoos", t:"Drive 4.5 h east. Spotted Lake is sacred to the Okanagan Nation, so you view it from the Hwy 3 roadside pull-off (no shoreline access). Wine tasting in Canada's only desert."},
+  {d:"Day 3", s:2, p:"Drive to Banff", t:"Scenic 6–7 h drive via Revelstoke and Rogers Pass."},
+  {d:"Days 4–5", s:2, p:"Banff", t:"Banff Gondola, Johnston Canyon, Lake Minnewanka, Banff hot springs."},
+  {d:"Days 6–7", s:3, p:"Lake Louise & Moraine", t:"Moraine Lake sunrise (Parks Canada shuttle), canoe on Lake Louise, teahouse hike."},
+  {d:"Day 8", s:4, p:"Icefields Parkway", t:"Peyto Lake, Bow Lake, Athabasca Glacier, Skywalk."},
+  {d:"Days 9–10", s:5, p:"Jasper", t:"Maligne Canyon, Maligne Lake cruise to Spirit Island, wildlife (elk, bears)."},
+  {d:"Day 11", s:6, p:"Drive to Edmonton → fly north", t:"4 h drive, drop the car, fly Edmonton → Yellowknife."},
+  {d:"Days 12–14", s:7, p:"Yellowknife auroras", t:"3 nights of aurora hunting gives good odds. Aurora Village, Old Town, float-plane flight."},
+  {d:"Days 15–16", s:9, p:"Toronto & Niagara", t:"CN Tower, then Niagara: boat into the Horseshoe Falls, Journey Behind the Falls."},
+  {d:"Day 17", s:8, p:"Fly home", t:"Toronto → Vancouver → Sydney."},
+ ],
+ food:["Poutine","Alberta beef","Bison burger","Okanagan wine & fruit","Arctic char","Butter tarts","Nanaimo bars","Maple taffy","Beavertails"],
+ tips:["Spotted Lake's spots show best July–August as the water evaporates; by September the colours fade.","Moraine Lake road is closed to cars; book the Parks Canada shuttle.","Apply for the eTA online before flying (official site only).","Fly in to Vancouver and out of Toronto (open-jaw) to skip backtracking."],
+ yt:"Spotted Lake Osoyoos Moraine Lake Icefields Parkway Yellowknife aurora"
+}
+,
+{
+ id:"indonesia", name:"Indonesia – Bali & Java Volcanoes", emoji:"🌋", color:"#22c3a6",
+ when:"May – September (dry season)", length:"11 days", dates:"Suggested: Jun–Aug",
+ summary:"Rice terraces and temples in Ubud, the cliffs of Nusa Penida, then East Java: Kawah Ijen's electric-blue fire, Tumpak Sewu waterfall and sunrise over Mount Bromo.",
+ highlights:[
+  ["Kawah Ijen blue fire: burning sulphur gas, seen at night",1],
+  ["World's largest acidic crater lake (turquoise) at sunrise",1],
+  ["Mount Bromo sunrise over the Sea of Sand",0],
+  ["Tumpak Sewu: a curtain-shaped waterfall in a jungle canyon",1],
+  ["Kelingking Beach 'T-Rex' cliff, Nusa Penida",0],
+  ["Snorkel with manta rays",1],
+  ["Mount Batur sunrise trek above the clouds",0]
+ ],
+ stops:[
+  {n:"Ubud, Bali", ll:[-8.51,115.26]},
+  {n:"Nusa Penida", ll:[-8.73,115.45]},
+  {n:"Banyuwangi", ll:[-8.22,114.37]},
+  {n:"Kawah Ijen", ll:[-8.06,114.24]},
+  {n:"Tumpak Sewu", ll:[-8.23,112.92]},
+  {n:"Mount Bromo", ll:[-7.94,112.95]},
+  {n:"Surabaya", ll:[-7.25,112.75]},
+ ],
+ route:[0,1,0,2,3,4,5,6],
+ days:[
+  {d:"Day 1", s:0, p:"Arrive Bali → Ubud", t:"Direct flight Sydney → Denpasar (~6.5 h). Tegallalang rice terraces and the Monkey Forest."},
+  {d:"Day 2", s:0, p:"Ubud temples & waterfalls", t:"Tirta Empul water temple, Tegenungan waterfall, then the Kecak fire dance at Uluwatu cliff at sunset."},
+  {d:"Day 3", s:0, p:"Mount Batur sunrise", t:"2am pickup, 2 h hike to watch sunrise over Lake Batur and Mount Agung. Hot springs afterwards."},
+  {d:"Days 4–5", s:1, p:"Nusa Penida", t:"Fast boat from Sanur. West coast: Kelingking, Broken Beach. East: Diamond Beach. Manta ray snorkel at Manta Point."},
+  {d:"Day 6", s:2, p:"To Banyuwangi (East Java)", t:"Drive west across Bali + 1 h ferry from Gilimanuk to Java. Early night, alarm at midnight."},
+  {d:"Day 7", s:3, p:"Kawah Ijen blue fire", t:"1am start, 3 km uphill hike, then down into the crater to see the blue flames (gas mask provided). Sunrise over the turquoise acid lake."},
+  {d:"Day 8", s:4, p:"Tumpak Sewu waterfall", t:"Drive to Lumajang. Viewpoint from above, then the guided descent to the bottom of the falls (muddy and wet)."},
+  {d:"Day 9", s:5, p:"Mount Bromo sunrise", t:"3am jeep to Penanjakan viewpoint, then cross the Sea of Sand and climb to Bromo's smoking crater rim."},
+  {d:"Days 10–11", s:6, p:"Surabaya → home", t:"Drive to Surabaya, fly to Bali, then Bali → Sydney."},
+ ],
+ food:["Babi guling","Bebek betutu","Sate lilit","Nasi campur","Rawon (black beef soup)","Rujak","Nasi pecel","Es campur","Kopi luwak (optional)"],
+ tips:["Check Ijen and Bromo volcanic alert status before going; both close at times.","Ijen: good shoes, warm jacket (near 5 °C at night), and use the gas mask.","Bali charges a tourist levy (pay online before arrival) and needs a visa on arrival or e-VOA.","Book a private driver for East Java; the 3 nights of early starts are much easier."],
+ yt:"Kawah Ijen blue fire Bromo sunrise Tumpak Sewu Nusa Penida"
+},
+{
+ id:"antarctica", name:"Antarctica – Ross Sea & Blood Falls", emoji:"🧊", color:"#d6f0ff",
+ when:"December – February (only season)", length:"~30 days", dates:"Suggested: Jan (book 12–18 months ahead)",
+ summary:"An expedition cruise from New Zealand through the Subantarctic Islands to East Antarctica's Ross Sea: Scott and Shackleton's huts, Mount Erebus, the Ross Ice Shelf and a helicopter landing in the Dry Valleys, home to Blood Falls on Taylor Glacier.",
+ highlights:[
+  ["Blood Falls: iron-rich brine staining Taylor Glacier red",1],
+  ["McMurdo Dry Valleys: the most Mars-like place on Earth",1],
+  ["Ross Ice Shelf: a wall of ice up to 50 m high",1],
+  ["Scott's and Shackleton's huts, preserved since 1908–1911",0],
+  ["Mount Erebus, the world's southernmost active volcano",0],
+  ["Cape Adare: one of the largest Adélie penguin colonies",0],
+  ["Subantarctic islands: albatross, sea lions, giant flowers",1]
+ ],
+ stops:[
+  {n:"Bluff / Invercargill", ll:[-46.60,168.33]},
+  {n:"Auckland Islands", ll:[-50.70,166.10]},
+  {n:"Campbell Island", ll:[-52.54,169.15]},
+  {n:"Cape Adare", ll:[-71.30,170.20]},
+  {n:"Ross Island (Cape Evans)", ll:[-77.64,166.42]},
+  {n:"Taylor Valley (Blood Falls)", ll:[-77.72,162.27]},
+  {n:"Ross Ice Shelf", ll:[-78.20,178.00]},
+ ],
+ route:[0,1,2,3,4,5,6,0],
+ days:[
+  {d:"Day 1", s:0, p:"Fly to Invercargill, embark", t:"Sydney → Christchurch → Invercargill. Board the ship at Bluff."},
+  {d:"Days 2–4", s:1, p:"Auckland Islands", t:"Zodiac landings on Enderby Island: rare yellow-eyed penguins, sea lions, southern royal albatross."},
+  {d:"Day 5", s:2, p:"Campbell Island", t:"Boardwalk to nesting albatross among giant 'megaherb' flowers."},
+  {d:"Days 6–11", s:3, p:"Southern Ocean → Cape Adare", t:"Cross the Antarctic Circle and pack ice. Cape Adare: huge Adélie colony and Borchgrevink's 1899 hut."},
+  {d:"Days 12–16", s:4, p:"Ross Island", t:"Scott's hut at Cape Evans, Shackleton's hut at Cape Royds, views of Mount Erebus, visits to Scott Base / McMurdo if allowed."},
+  {d:"Days 17–19", s:5, p:"Dry Valleys & Blood Falls", t:"Helicopter flights into Taylor Valley when weather allows, where Blood Falls pours out of Taylor Glacier. *Confirm with the operator that helicopters are included and the Dry Valleys are on the plan."},
+  {d:"Days 20–22", s:6, p:"Ross Ice Shelf", t:"Cruise along the ice cliffs; possible helicopter landing on the shelf. Whales and emperor penguins possible."},
+  {d:"Days 23–30", s:0, p:"Return to New Zealand", t:"Sail north (sometimes via Macquarie or Campbell Island), disembark at Bluff, fly home."},
+ ],
+ food:["All meals on board","Southland cheese rolls (Invercargill)","Bluff oysters","Blue cod & chips"],
+ tips:["Very few departures per year (Heritage Expeditions from Bluff, Oceanwide Ortelius, Scenic, Ponant); book 12–18 months ahead.","Blood Falls is reached by helicopter only and weather decides; no trip can guarantee it.","The Southern Ocean crossing is rough: bring seasickness tablets.","Easy add-on: the New Zealand South Island road trip before or after, since you're already in Invercargill."],
+ yt:"Blood Falls Antarctica Taylor Glacier Ross Sea expedition"
+}
+,
+{
+ id:"colombia", name:"Colombia – Rainbow River & Caribbean", emoji:"🌈", color:"#ff7ac6",
+ when:"September – October", length:"14 days (+4 optional)", dates:"Suggested: late Sep – Oct",
+ summary:"Caño Cristales, the 'river of five colours', in the Macarena jungle, then giant wax palms in the Cocora Valley, Guatapé's rock, colonial Cartagena and Caribbean beaches. Optional: Catatumbo lightning over Lake Maracaibo, Venezuela.",
+ status:["hold","Venezuela part only: Smartraveller says Do not travel to Venezuela. Colombia: check current advice.","https://www.smartraveller.gov.au/destinations/venezuela"],
+ highlights:[
+  ["Caño Cristales: red, yellow, green and blue river plants (Jun–Nov)",1],
+  ["Cocora Valley: the world's tallest palm trees",1],
+  ["Climb the 740 steps of El Peñol, Guatapé",0],
+  ["Cartagena's colourful walled city",0],
+  ["Rosario Islands & Tayrona's jungle beaches",0],
+  ["Totumo mud volcano bath",1],
+  ["Catatumbo lightning (optional, on hold)",1]
+ ],
+ stops:[
+  {n:"Bogotá", ll:[4.71,-74.07]},
+  {n:"Caño Cristales", ll:[2.26,-73.79]},
+  {n:"Cocora Valley (Salento)", ll:[4.64,-75.49]},
+  {n:"Medellín & Guatapé", ll:[6.24,-75.58]},
+  {n:"Cartagena", ll:[10.39,-75.48]},
+  {n:"Tayrona", ll:[11.31,-74.03]},
+  {n:"Catatumbo (optional)", ll:[9.37,-71.70]},
+ ],
+ route:[0,1,0,2,3,4,5,4,6],
+ days:[
+  {d:"Day 1", s:0, p:"Arrive Bogotá", t:"Fly Sydney → Santiago → Bogotá. La Candelaria, Gold Museum, cable car up Monserrate for sunset."},
+  {d:"Days 2–4", s:1, p:"Caño Cristales", t:"Charter flight to La Macarena (limited days). Guided tour: boat on the Guayabero River, 4x4 and hikes to Los Ochos, Piscina del Turista and Cristalitos. Authorised tour required."},
+  {d:"Days 5–6", s:2, p:"Salento & Cocora Valley", t:"Fly to Pereira/Armenia. Cocora Valley loop among 50 m wax palms, coffee farm tour, Salento's coloured streets."},
+  {d:"Days 7–8", s:3, p:"Medellín & Guatapé", t:"Comuna 13 graffiti tour, cable cars, then Guatapé: climb El Peñol for the lake view, colourful village."},
+  {d:"Days 9–11", s:4, p:"Cartagena", t:"Walled city, Getsemaní, Rosario Islands boat day, Totumo mud volcano."},
+  {d:"Days 12–13", s:5, p:"Tayrona", t:"Drive to Santa Marta. Hike through jungle to Cabo San Juan beach."},
+  {d:"Day 14", s:4, p:"Fly home", t:"Cartagena → Bogotá → Sydney."},
+  {d:"Days 15–18 (optional)", s:6, p:"Catatumbo lightning, Venezuela", t:"Only if travel advice changes: group tour via Mérida to a stilt village on Lake Maracaibo to watch near-silent lightning all night (best in October)."},
+ ],
+ food:["Ajiaco","Bandeja paisa","Arepas","Empanadas","Trucha (Salento trout)","Posta negra","Fresh ceviche (Cartagena)","Lulo & mango juices","Colombian coffee"],
+ tips:["Caño Cristales: book flight + tour together; flights to La Macarena only run on certain days.","No sunscreen or insect repellent in the river (protects the plants).","Yellow fever vaccine is recommended for La Macarena and Tayrona.","Catatumbo is on hold: Smartraveller advises Do not travel to Venezuela."],
+ yt:"Caño Cristales Cocora Valley Guatape Cartagena travel"
+},
+{
+ id:"ethiopia", name:"Ethiopia – Danakil & Dallol", emoji:"🌋", color:"#e6d23a",
+ when:"November – February (cooler)", length:"8 days", dates:"On hold until access reopens",
+ summary:"The Danakil Depression, one of the hottest places on Earth: Erta Ale's lava lake, salt caravans and Dallol's neon-yellow sulphur springs. Pairs well with a Tanzania safari via Addis Ababa.",
+ status:["hold","Access currently restricted: flights to Tigray suspended since Jan 2026 and foreigners can't use Afar airports. Smartraveller: high degree of caution in Afar; US and Canada say avoid.","https://www.smartraveller.gov.au/destinations/africa/ethiopia"],
+ highlights:[
+  ["Dallol: yellow, green and orange acid pools below sea level",1],
+  ["Erta Ale: one of the few lava lakes on Earth",1],
+  ["Afar salt miners and camel caravans",1],
+  ["Lucy, the 3.2-million-year-old skeleton, in Addis",0],
+  ["Traditional coffee ceremony",0]
+ ],
+ stops:[
+  {n:"Addis Ababa", ll:[9.03,38.74]},
+  {n:"Semera", ll:[11.79,41.01]},
+  {n:"Erta Ale", ll:[13.60,40.67]},
+  {n:"Lake Afrera", ll:[13.27,40.90]},
+  {n:"Dallol", ll:[14.24,40.30]},
+ ],
+ route:[0,1,2,3,4,1,0],
+ days:[
+  {d:"Days 1–2", s:0, p:"Addis Ababa", t:"Fly Sydney → Johannesburg/Asia → Addis. National Museum (Lucy), Merkato market, coffee ceremony."},
+  {d:"Day 3", s:1, p:"To Semera", t:"Fly or drive to Semera to meet the tour (check which routes are open)."},
+  {d:"Day 4", s:2, p:"Erta Ale lava lake", t:"4x4 across lava fields, night hike to the crater rim, sleep at the top."},
+  {d:"Day 5", s:3, p:"Lake Afrera", t:"Swim in a salt lake below sea level, hot springs."},
+  {d:"Day 6", s:4, p:"Dallol & salt flats", t:"Early visit to Dallol's sulphur springs before the heat, salt caravans at Lake Assale, sunset on the salt."},
+  {d:"Days 7–8", s:0, p:"Back to Addis → home", t:"Drive back, fly Addis → Sydney (or on to Kilimanjaro for the safari)."},
+ ],
+ food:["Injera & shiro","Doro wat","Tibs","Kitfo","Ethiopian coffee","Honey wine (tej)"],
+ tips:["Only go with an authorised operator and armed escort (required).","Temperatures pass 45 °C even in winter; bring electrolytes.","Check advice right before booking; access changes often.","Ethiopian Airlines connects Addis to Kilimanjaro for a safari combo."],
+ yt:"Danakil Depression Dallol Erta Ale"
+},
+{
+ id:"socotra", name:"Socotra – Dragon's Blood Island", emoji:"🌳", color:"#c0392b",
+ when:"October – April", length:"8 days", dates:"On hold (Do not travel)",
+ summary:"An island isolated for millions of years: umbrella-shaped dragon's blood trees, bottle trees, white dunes against the sea, turquoise lagoons and canyons. A third of its plants grow nowhere else.",
+ status:["hold","Smartraveller: Do not travel to Yemen, including Socotra. Abu Dhabi flights stopped in Jan 2026; now about 1 flight a week from Jeddah. Travel insurance usually won't cover you.","https://www.smartraveller.gov.au/destinations/yemen"],
+ highlights:[
+  ["Dragon's blood tree forests on the Dixam plateau",1],
+  ["Homhil infinity pool above the sea",1],
+  ["Arher: white dunes meeting the ocean",1],
+  ["Detwah Lagoon's turquoise flats",1],
+  ["Shu'ab beach by boat with spinner dolphins",0],
+  ["Hoq Cave stalagmites",0]
+ ],
+ stops:[
+  {n:"Jeddah", ll:[21.49,39.19]},
+  {n:"Hadibu", ll:[12.65,54.02]},
+  {n:"Homhil", ll:[12.58,54.30]},
+  {n:"Arher", ll:[12.58,54.47]},
+  {n:"Dixam & Firmhin", ll:[12.47,54.00]},
+  {n:"Detwah Lagoon", ll:[12.68,53.50]},
+  {n:"Shu'ab", ll:[12.57,53.38]},
+ ],
+ route:[0,1,2,3,4,5,6,1,0],
+ days:[
+  {d:"Day 1", s:0, p:"Jeddah", t:"Fly Sydney → Jeddah. Al-Balad old town at night."},
+  {d:"Day 2", s:1, p:"Fly to Socotra", t:"Weekly flight to Hadibu. Snorkel at Di Hamri."},
+  {d:"Day 3", s:2, p:"Homhil plateau", t:"Hike among dragon's blood and bottle trees to the natural infinity pool."},
+  {d:"Day 4", s:3, p:"Arher & Hoq Cave", t:"Climb the dunes at sunset, morning hike to Hoq Cave."},
+  {d:"Day 5", s:4, p:"Dixam & Firmhin", t:"Densest dragon's blood forest, Wadi Dirhur canyon swim, camp on the plateau."},
+  {d:"Day 6", s:5, p:"Detwah Lagoon", t:"Walk the lagoon flats, camp on the beach."},
+  {d:"Day 7", s:6, p:"Shu'ab by boat", t:"Boat from Qalansiyah along the cliffs with dolphins to a white-sand beach."},
+  {d:"Day 8", s:0, p:"Fly out", t:"Socotra → Jeddah → Sydney."},
+ ],
+ food:["Grilled fish & rice","Goat curry","Socotri honey & dates","Arabic coffee","Mandi (Jeddah)","Saleeg"],
+ tips:["Visas are arranged by local operators; check they're valid (the US warns some aren't).","Pair it with Egypt + Jordan (same season, Jeddah is close).","Camping trip: tents, basic toilets, no ATMs.","Watch Smartraveller; don't book while it says Do not travel."],
+ yt:"Socotra dragon blood trees travel"
+},
+{
+ id:"europe", name:"Eurotrip West – Iberia, Paris & Alps", emoji:"🗼", color:"#9aa7ff",
+ when:"May – June or September", length:"20 days", dates:"Suggested: early Jun or Sep",
+ summary:"Lisbon and Sintra, the Algarve's sea caves, Granada's Alhambra, the Pulpí crystal geode, Gaudí's Barcelona, Paris and the Eiffel Tower, Mont-Saint-Michel, Switzerland's valley of 72 waterfalls and the fairy-tale Neuschwanstein Castle.",
+ highlights:[
+  ["Eiffel Tower summit + Seine at night",0],
+  ["Sagrada Família and Park Güell, Barcelona",0],
+  ["Mont-Saint-Michel: an abbey island cut off by the tide",1],
+  ["Neuschwanstein Castle from the Marienbrücke",0],
+  ["Pulpí Geode: walk into a giant crystal geode (your Naica alternative)",1],
+  ["Benagil sea cave with a hole in its roof",1],
+  ["Lauterbrunnen's 72 waterfalls + Jungfraujoch glacier",1]
+ ],
+ stops:[
+  {n:"Lisbon", ll:[38.72,-9.14]},
+  {n:"Sintra", ll:[38.79,-9.39]},
+  {n:"Algarve (Benagil)", ll:[37.09,-8.43]},
+  {n:"Granada", ll:[37.18,-3.60]},
+  {n:"Pulpí Geode", ll:[37.41,-1.75]},
+  {n:"Barcelona", ll:[41.39,2.17]},
+  {n:"Paris", ll:[48.86,2.35]},
+  {n:"Mont-Saint-Michel", ll:[48.64,-1.51]},
+  {n:"Lauterbrunnen", ll:[46.59,7.91]},
+  {n:"Neuschwanstein", ll:[47.56,10.75]},
+  {n:"Munich", ll:[48.14,11.58]},
+ ],
+ route:[0,1,0,2,3,4,5,6,7,6,8,9,10],
+ days:[
+  {d:"Days 1–2", s:0, p:"Lisbon & Sintra", t:"Fly Sydney → Lisbon. Alfama trams, Belém, sunset at a miradouro. Day trip to Sintra's Pena Palace and Cabo da Roca."},
+  {d:"Days 3–4", s:2, p:"Algarve", t:"Pick up a car. Kayak into Benagil cave on a calm morning, Seven Hanging Valleys cliff trail, Ponta da Piedade grottoes by boat."},
+  {d:"Days 5–6", s:3, p:"Granada", t:"Drive via Seville. Alhambra and Nasrid Palaces (timed tickets), sunset from Mirador San Nicolás, flamenco in a Sacromonte cave."},
+  {d:"Day 7", s:4, p:"Pulpí Geode", t:"Guided visit into the old mine to see transparent gypsum crystals up to 2 m long. Drive on towards Barcelona (or fly from Alicante)."},
+  {d:"Days 8–10", s:5, p:"Barcelona", t:"Sagrada Família (towers ticket), Park Güell, Gothic Quarter, La Boqueria market, Barceloneta beach at sunset."},
+  {d:"Days 11–13", s:6, p:"Paris", t:"Fly to Paris. Eiffel Tower summit, Louvre, Montmartre, a Seine cruise at night, Versailles."},
+  {d:"Day 14", s:7, p:"Mont-Saint-Michel", t:"Day trip by train/coach. Walk the causeway, the abbey, and watch the tide come in."},
+  {d:"Days 15–16", s:8, p:"Lauterbrunnen & Jungfrau", t:"TGV to Switzerland. Staubbach Falls, Trümmelbach Falls inside the rock, train to the Jungfraujoch glacier."},
+  {d:"Days 17–18", s:9, p:"Neuschwanstein", t:"Train to Füssen. Neuschwanstein Castle tour (book ahead), Marienbrücke bridge view, Hohenschwangau and the Alpsee."},
+  {d:"Day 19", s:10, p:"Munich", t:"Marienplatz and the Glockenspiel, English Garden surfers, dinner at the Hofbräuhaus."},
+  {d:"Day 20", s:10, p:"Fly home", t:"Munich → Sydney (one stop)."},
+ ],
+ food:["Pastéis de nata","Grilled sardines","Tapas & jamón","Paella","Croissants & crêpes","Galettes & Mont-Saint-Michel omelette","Rösti & fondue","Pretzels & schnitzel","Weisswurst breakfast"],
+ tips:["Book Eiffel Tower, Sagrada Família, Alhambra, Pulpí Geode and Neuschwanstein tickets weeks ahead.","Fly into Lisbon and out of Munich (open-jaw).","A Swiss Half Fare Card cuts Jungfraujoch and train prices.","Check Mont-Saint-Michel tide times; big tides are spectacular."],
+ yt:"Eiffel Tower Sagrada Familia Mont Saint Michel Neuschwanstein Lauterbrunnen"
+},
+{
+ id:"europe2", name:"Eurotrip East – Italy, Croatia, Greece & Türkiye", emoji:"🏛️", color:"#c9a2ff",
+ when:"June or September", length:"26 days", dates:"Suggested: Sep (warm sea, fewer crowds)",
+ summary:"Venice and the Dolomites, the Leaning Tower of Pisa and Florence, Rome's Colosseum and the Vatican, Plitvice's waterfalls and Croatia's Blue Cave, the Acropolis, Meteora and Navagio beach, then sunrise balloons over Cappadocia and Istanbul.",
+ status:["caution","Smartraveller (Jul 2026): Türkiye – exercise a high degree of caution. Check Schengen and Türkiye visa rules for your passport.","https://www.smartraveller.gov.au/destinations/europe/turkiye"],
+ highlights:[
+  ["Colosseum, Vatican Museums & Sistine Chapel",0],
+  ["Climb the Leaning Tower of Pisa",0],
+  ["Acropolis & Parthenon at opening time",0],
+  ["Seceda ridge and Tre Cime in the Dolomites",0],
+  ["Plitvice: 16 turquoise lakes linked by waterfalls",0],
+  ["Meteora monasteries on top of rock pillars",1],
+  ["Hundreds of balloons at sunrise over Cappadocia",1]
+ ],
+ stops:[
+  {n:"Venice", ll:[45.44,12.33]},
+  {n:"Dolomites", ll:[46.60,11.75]},
+  {n:"Florence & Pisa", ll:[43.77,11.25]},
+  {n:"Rome & Vatican", ll:[41.90,12.49]},
+  {n:"Plitvice Lakes", ll:[44.88,15.62]},
+  {n:"Split", ll:[43.51,16.44]},
+  {n:"Athens", ll:[37.97,23.73]},
+  {n:"Meteora", ll:[39.72,21.63]},
+  {n:"Zakynthos (Navagio)", ll:[37.86,20.62]},
+  {n:"Cappadocia", ll:[38.64,34.83]},
+  {n:"Istanbul", ll:[41.01,28.98]},
+ ],
+ route:[0,1,2,3,4,5,6,7,6,8,9,10],
+ days:[
+  {d:"Days 1–2", s:0, p:"Venice", t:"Fly Sydney → Venice. Grand Canal by vaporetto and gondola, St Mark's Basilica, Burano's coloured houses."},
+  {d:"Days 3–5", s:1, p:"Dolomites", t:"Car up to Val Gardena. Seceda ridge, Alpe di Siusi, Lago di Braies at sunrise, Tre Cime di Lavaredo loop."},
+  {d:"Days 6–7", s:2, p:"Florence & Pisa", t:"Florence Duomo dome climb, Uffizi, Ponte Vecchio at sunset. Train to Pisa to climb the Leaning Tower."},
+  {d:"Days 8–10", s:3, p:"Rome & Vatican", t:"Colosseum (arena floor ticket) and Roman Forum, Vatican Museums and Sistine Chapel, St Peter's dome, Trevi Fountain and Pantheon at night."},
+  {d:"Days 11–12", s:4, p:"Plitvice Lakes", t:"Fly Rome → Zagreb, drive 2 h. Boardwalks between 16 lakes and waterfalls (go at opening time)."},
+  {d:"Days 13–14", s:5, p:"Split & Blue Cave", t:"Diocletian's Palace, then a speedboat day to the glowing Blue Cave on Biševo and Hvar."},
+  {d:"Days 15–16", s:6, p:"Athens", t:"Fly to Athens. Acropolis at 8am, Acropolis Museum, Plaka and a rooftop dinner facing the Parthenon."},
+  {d:"Days 17–18", s:7, p:"Meteora", t:"Train to Kalambaka. Monasteries on 400 m rock pillars, sunset tour."},
+  {d:"Days 19–20", s:8, p:"Zakynthos", t:"Back via Athens, fly to Zakynthos. Navagio from the cliff viewpoint and by boat (landings often restricted after rockfalls), Blue Caves."},
+  {d:"Days 21–23", s:9, p:"Cappadocia", t:"Fly via Istanbul to Kayseri. Cave hotel, sunrise balloon (keep spare mornings for wind), Göreme Open-Air Museum, Derinkuyu underground city."},
+  {d:"Days 24–25", s:10, p:"Istanbul", t:"Hagia Sophia, Blue Mosque, Grand Bazaar, Bosphorus cruise at sunset."},
+  {d:"Day 26", s:10, p:"Fly home", t:"Istanbul → Sydney (one stop)."},
+ ],
+ food:["Cicchetti & spritz (Venice)","Canederli & speck","Bistecca alla fiorentina","Carbonara & cacio e pepe","Gelato","Peka & black risotto","Gyros & souvlaki","Testi kebab","Turkish breakfast & baklava"],
+ tips:["Book Colosseum, Vatican, Pisa tower and Acropolis tickets for timed early entries.","Fly into Venice and out of Istanbul (open-jaw).","Dolomites cable cars run roughly June to October.","Cappadocia balloons get cancelled in wind; fly on your first morning there."],
+ yt:"Colosseum Vatican Pisa Acropolis Dolomites Plitvice Cappadocia balloons"
+}
+
+
+];
+
+const WISH=[
+ {n:"Naica Crystal Cave, Mexico", ll:[27.85,-105.50], k:"wish-cave-of-the-crystals", st:"Closed",
+  t:"The giant selenite crystals (up to 11 m) sit 300 m down in a working mine at around 50 °C. The cave was closed in 2015 and allowed to flood again, and there are no tourist visits.",
+  alt:"Closest alternative you can visit: the Pulpí Geode in Spain, a giant crystal-lined geode. It's on your Eurotrip West (Day 7)."}
+];
+/* ---------- Globe ---------- */
+const el = document.getElementById('globe');
+const wrap = document.getElementById('globeWrap');
+let current = null, activeStop = null, curAlt = 2.6;
+const MOB = window.innerWidth < 820;
+function sc(){ return current ? Math.min(1, Math.max(0.12, curAlt*0.8)) : 1; }
+
+const world = Globe({animateIn:true})(el)
+  .globeImageUrl(EARTH)
+  .backgroundColor('rgba(0,0,0,0)')
+  .showAtmosphere(true).atmosphereColor('#79b8ff').atmosphereAltitude(0.17)
+  .pointLat(d=>d.lat).pointLng(d=>d.lng).pointColor(d=>d.color)
+  .pointAltitude(d=>d.alt||0.012).pointRadius(d=>d.r*sc()).pointsMerge(false)
+  .pointLabel(d=>d.tip)
+  .onPointClick(d=>d.trip && (current && current.id===d.trip ? focusStop(d.si) : selectTrip(d.trip)))
+  .labelLat(d=>d.lat).labelLng(d=>d.lng).labelText(d=>d.text)
+  .labelSize(d=>d.size).labelDotRadius(d=>d.dot).labelColor(d=>d.color)
+  .labelResolution(2).labelAltitude(0.013)
+  .onLabelClick(d=>d.trip && (current && current.id===d.trip && d.si!=null ? focusStop(d.si) : selectTrip(d.trip)))
+  .arcStartLat(d=>d.a[0]).arcStartLng(d=>d.a[1]).arcEndLat(d=>d.b[0]).arcEndLng(d=>d.b[1])
+  .arcColor(d=>d.colors).arcStroke(d=>d.w*sc())
+  .arcDashLength(d=>d.dl).arcDashGap(d=>d.dg).arcDashInitialGap(d=>d.ig||0).arcDashAnimateTime(d=>d.t)
+  .arcAltitudeAutoScale(d=>d.as||0.4)
+  .arcLabel(d=>d.tip||'');
+
+world.polygonCapColor(()=> 'rgba(0,0,0,0)').polygonSideColor(()=> 'rgba(0,0,0,0)')
+  .polygonStrokeColor(()=> 'rgba(255,255,255,0.32)').polygonAltitude(0.003).polygonsTransitionDuration(0)
+  .polygonLabel(d=>d.properties.n);
+(B110?Promise.resolve(B110):fetch('borders110.json').then(r=>r.json())).then(g=>world.polygonsData(g.features)).catch(()=>{});
+let liveOK=LIVE?null:false;
+const liveTest=new Promise(res=>{ if(!LIVE) return res(false); const im=new Image(); const to=setTimeout(()=>res(false),6000);
+  im.onload=()=>{clearTimeout(to);res(im.naturalWidth>0);}; im.onerror=()=>{clearTimeout(to);res(false);}; im.src=ESRI+'World_Imagery/MapServer/tile/2/1/3?'+Date.now(); });
+liveTest.then(ok=>{ liveOK=ok; if(ok){ try{ world.globeTileEngineUrl((x,y,l)=>ESRI+`World_Imagery/MapServer/tile/${l}/${y}/${x}`); }catch(e){} } });
+const USE_LIVE=()=>LIVE&&liveOK===true;
+const controls = world.controls();
+let zt;world.onZoom(pov=>{ curAlt=pov.altitude; if(!current) return; clearTimeout(zt); zt=setTimeout(rescale,120); });
+function rescale(){ if(!current) return; world.pointRadius(d=>d.r*sc()); world.arcStroke(d=>d.w*sc()); drawLabelsOnly(); }
+controls.autoRotate = true; controls.autoRotateSpeed = 0.45; controls.enableDamping = true;
+let spinT=null;
+function pauseSpin(){ controls.autoRotate=false; clearTimeout(spinT); }
+let spinOn=true; try{ spinOn=localStorage.getItem('tg-spin')!=='0'; }catch(e){}
+const canSpin=()=>spinOn && !current;
+function idleSpin(){ clearTimeout(spinT); spinT=setTimeout(()=>{ if(canSpin()) controls.autoRotate=true; }, 5000); }
+controls.addEventListener('start',pauseSpin);
+controls.addEventListener('end',idleSpin);
+function size(){ world.width(wrap.clientWidth).height(wrap.clientHeight); }
+window.addEventListener('resize', size); size();
+
+const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'').trim();
+function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;}
+
+function overview(){
+  current = null; activeStop = null;
+  const pts=[], labels=[], arcs=[];
+  pts.push({lat:HOME.ll[0],lng:HOME.ll[1],color:'#ffffff',r:0.55,tip:'🏠 Home: Sydney'});
+  labels.push({lat:HOME.ll[0],lng:HOME.ll[1],text:'Sydney',size:1.1,dot:0,color:'rgba(255,255,255,.85)'});
+  TRIPS.forEach(t=>{
+    t.stops.forEach((s,i)=>pts.push({lat:s.ll[0],lng:s.ll[1],color:t.color,r:0.42,trip:t.id,si:i,tip:`${t.emoji} ${t.name}<br>${s.n}`}));
+    const c = centroid(t);
+    labels.push({lat:c[0],lng:c[1],text:plain(t.name.split(' – ')[0]),size:1.3,dot:0,color:t.color,trip:t.id});
+    const f=t.stops[t.route[0]];
+    arcs.push({a:HOME.ll,b:f.ll,colors:[hexA(t.color,.05),hexA(t.color,.75)],w:0.35,dl:0.25,dg:0.12,t:4500+Math.random()*2000,ig:Math.random(),as:0.35,tip:`${t.emoji} ${t.name}`});
+  });
+  WISH.forEach(w=>{pts.push({lat:w.ll[0],lng:w.ll[1],color:'#888',r:0.4,tip:'🚫 '+w.n+' ('+w.st+')'});labels.push({lat:w.ll[0],lng:w.ll[1],text:plain(w.n.split(',')[0])+' (closed)',size:1,dot:0,color:'rgba(200,200,200,.8)'});});
+  world.pointsData(pts).labelsData(labels).arcsData(arcs);
+  controls.autoRotate = canSpin();
+  world.pointOfView({lat:5,lng:60,altitude:2.6},1600);
+  renderChips(); renderOverviewPanel();
+  try{history.replaceState(null,'','#');}catch(e){}
+}
+
+function centroid(t){
+  let x=0,y=0,z=0;
+  t.stops.forEach(s=>{const la=s.ll[0]*Math.PI/180, lo=s.ll[1]*Math.PI/180;x+=Math.cos(la)*Math.cos(lo);y+=Math.cos(la)*Math.sin(lo);z+=Math.sin(la);});
+  const n=t.stops.length;x/=n;y/=n;z/=n;
+  return [Math.atan2(z,Math.hypot(x,y))*180/Math.PI, Math.atan2(y,x)*180/Math.PI];
+}
+function dist(a,b){const R=Math.PI/180;const d=Math.sin(a[0]*R)*Math.sin(b[0]*R)+Math.cos(a[0]*R)*Math.cos(b[0]*R)*Math.cos((a[1]-b[1])*R);return Math.acos(Math.min(1,Math.max(-1,d)))/R;}
+
+function selectTrip(id){
+  const t = TRIPS.find(x=>x.id===id); if(!t) return;
+  current = t; activeStop = null;
+  pauseSpin();
+  drawTrip();
+  const c = centroid(t);
+  let spread = 0; t.stops.forEach(a=>t.stops.forEach(b=>spread=Math.max(spread,dist(a.ll,b.ll))));
+  world.pointOfView({lat:c[0],lng:c[1],altitude:Math.min(2.4,Math.max(0.35,spread/22+0.25))},1800);
+  setTimeout(rescale,1900);
+  renderChips(); renderTripPanel(t);
+  try{history.replaceState(null,'','#'+id);}catch(e){}
+}
+
+function drawTrip(){
+  const t=current, pts=[], labels=[], arcs=[];
+  const order=[]; t.route.forEach(i=>{if(!order.includes(i))order.push(i);});
+  t.stops.forEach((s,i)=>{
+    const on = activeStop===i;
+    pts.push({lat:s.ll[0],lng:s.ll[1],color:on?'#ffffff':t.color,r:on?0.5:0.32,alt:on?0.04:0.012,trip:t.id,si:i,tip:s.n});
+  });
+  labels.push(...tripLabels(order));
+  for(let k=0;k<t.route.length-1;k++){
+    const a=t.stops[t.route[k]].ll, b=t.stops[t.route[k+1]].ll;
+    arcs.push({a,b,colors:[hexA(t.color,.15),t.color],w:0.55,dl:0.35,dg:0.15,t:2200,ig:0,as:0.45,tip:`${t.stops[t.route[k]].n} → ${t.stops[t.route[k+1]].n}`});
+  }
+  const f=t.stops[t.route[0]].ll, l=t.stops[t.route[t.route.length-1]].ll;
+  arcs.push({a:HOME.ll,b:f,colors:['rgba(255,255,255,.05)','rgba(255,255,255,.6)'],w:0.25,dl:0.15,dg:0.1,t:5000,as:0.3,tip:'✈️ Sydney → '+t.stops[t.route[0]].n});
+  arcs.push({a:l,b:HOME.ll,colors:['rgba(255,255,255,.05)','rgba(255,255,255,.6)'],w:0.25,dl:0.15,dg:0.1,t:5000,as:0.3,tip:'✈️ '+t.stops[t.route[t.route.length-1]].n+' → Sydney'});
+  pts.push({lat:HOME.ll[0],lng:HOME.ll[1],color:'#fff',r:0.4,tip:'🏠 Sydney'});
+  world.pointsData(pts).labelsData(labels).arcsData(arcs);
+}
+
+function drawLabelsOnly(){ if(!current) return; const order=[]; current.route.forEach(i=>{if(!order.includes(i))order.push(i);}); world.labelsData(tripLabels(order)); }
+function tripLabels(order){
+  const t=current, labels=[];
+  const alt=world.pointOfView().altitude||1, sep=alt*7, shown=[];
+  const pri=[...t.stops.keys()].sort((a,b)=>(b===activeStop)-(a===activeStop)||order.indexOf(a)-order.indexOf(b));
+  pri.forEach(i=>{
+    const s=t.stops[i], on=activeStop===i;
+    if(!on && shown.some(o=>dist(o,s.ll)<sep)) return;
+    shown.push(s.ll);
+    labels.push({lat:s.ll[0],lng:s.ll[1],text:(order.indexOf(i)+1)+'. '+plain(s.n),size:Math.max(0.22,Math.min(0.9,alt*0.6))*(MOB?1.5:1)*(on?1.25:1),dot:0,color:on?'#fff':'rgba(255,255,255,.9)',trip:t.id,si:i});
+  });
+  return labels;
+}
+
+function focusStop(i){
+  if(!current) return;
+  activeStop=i; drawTrip(); pauseSpin();
+  const s=current.stops[i];
+  world.pointOfView({lat:s.ll[0],lng:s.ll[1],altitude:0.45},1200);
+  setTimeout(rescale,1300);
+  document.querySelectorAll('.day').forEach(d=>d.classList.toggle('on',+d.dataset.s===i));
+  const first=document.querySelector(`.day[data-s="${i}"]`);
+  if(first) first.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+/* ---------- Panel ---------- */
+const panel=document.getElementById('pbody'), scroller=document.getElementById('panel');
+function renderChips(){
+  const c=document.getElementById('chips');
+  c.innerHTML=`<button class="chip ${!current?'on':''}" data-id="">🌍 All trips</button>`+
+    TRIPS.map(t=>`<button class="chip ${current&&current.id===t.id?'on':''}" data-id="${t.id}"><i style="background:${t.color}"></i>${t.emoji} ${t.name.split(' – ')[0]}</button>`).join('');
+  c.querySelectorAll('.chip').forEach(b=>b.onclick=()=>b.dataset.id?selectTrip(b.dataset.id):overview());
+}
+function renderOverviewPanel(){
+  const total=TRIPS.reduce((a,t)=>a+(parseInt(t.length.replace(/^\D+/,''))||0),0);
+  panel.innerHTML=`<div class="pad">
+   <div class="hTitle">✈️ My trips</div>
+   <div class="sub">${TRIPS.length} trips · ~${total} days of travel · Home base: Sydney<br>Estimated total for all trips: ~${k(TRIPS.reduce((a,t)=>a+tripCost(t).tot[0],0))}–${k(TRIPS.reduce((a,t)=>a+tripCost(t).tot[1],0))} per person</div>
+   <h3>Pick a trip</h3>
+   ${TRIPS.map(t=>`<div class="card" data-id="${t.id}">
+     <div class="em" style="background:${hexA(t.color,.18)}">${t.emoji}</div>
+     <div><b>${t.name}${t.status?`<span class="badge ${t.status[0]}">${t.status[0]==='hold'?'On hold':'Caution'}</span>`:''}</b><small>${t.when} · ${t.length} · ~${k(tripCost(t).tot[0])}–${k(tripCost(t).tot[1])} pp</small></div></div>`).join('')}
+   <h3>Can't visit right now</h3>
+   ${WISH.map(w=>{const ph=PHOTOS[w.k];return `<div class="wish">${ph?`<img loading="lazy" src="${ph.img}" alt="${w.n}">`:'<div></div>'}<div><b>${w.n}<span class="badge hold">${w.st}</span></b><p>${w.t}</p><p>➡️ ${w.alt}</p>${ph?`<a class="cr" target="_blank" rel="noopener" href="${ph.page}">📷 ${ph.by||'Wikimedia Commons'}${ph.lic?' · '+ph.lic:''}</a>`:''}</div></div>`;}).join('')}
+   <div class="legend">Coloured dots are the stops. The faint lines from Sydney show where each trip starts. Drag to spin the globe and pinch or scroll to zoom.</div>
+   <div class="note">Made for Vitor & partner. ➕ marks rare or unique extras. Photos: Wikimedia Commons (free licences, credited on each). Buttons open GetYourGuide, Airbnb and YouTube to book or watch.</div>
+  </div>`;
+  panel.querySelectorAll('.card').forEach(c=>c.onclick=()=>selectTrip(c.dataset.id));
+  scroller.scrollTop=0;
+}
+function renderTripPanel(t){
+  const q=encodeURIComponent(t.yt);
+  panel.innerHTML=`<div class="pad" style="--c:${t.color}">
+   <button class="back">← All trips</button>
+   <div class="hTitle"><span>${t.emoji}</span><span>${t.name}</span></div>
+   <div class="sub">${t.summary}</div>
+   ${t.status?`<div class="status ${t.status[0]}"><span>⚠️</span><span>${t.status[1]} <a target="_blank" rel="noopener" href="${t.status[2]}">Check Smartraveller ↗</a></span></div>`:''}
+   <div class="meta">
+     <div><b>Best time</b><span>${t.when}</span></div>
+     <div><b>Length</b><span>${t.length}</span></div>
+     <div class="wide"><b>Dates</b><span>${t.dates}</span></div>
+   </div>
+   <h3 id="sec-cost">Estimated cost (AUD)</h3>
+   ${costHtml(t)}
+   <h3>Photos · tap to jump to the activity</h3>
+   <div class="gallery">${tripActs(t).filter(a=>a.ph).map(a=>`<div class="ph" data-s="${a.s}" data-k="${a.k}" style="background:linear-gradient(135deg,${hexA(t.color,.45)},#0b1020)"><img loading="lazy" alt="${a.n}" src="${a.ph.img}"><div class="cap">${a.n}</div></div>`).join('')}</div>
+   <div class="btns">
+     <a class="btn yt" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${q}">▶ Watch videos</a>
+     <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${q}">📷 More photos</a>
+   </div>
+   <h3 id="sec-hl">Highlights</h3>
+   <ul class="hl">${t.highlights.map(h=>`<li class="${h[1]?'rare':''}">${h[0]}</li>`).join('')}</ul>
+   <h3>Itinerary · tap a day</h3>
+   <div class="tl">${t.days.map((d,di)=>`<div class="day" id="d-${t.id}-${di}" data-s="${d.s}"><div class="dl">${d.d}</div><div class="dp">${d.p}</div><div class="dt">${d.t}</div>${actsHtml(t,di)}</div>`).join('')}</div>
+   <h3 id="sec-food">Food to try</h3>
+   <div class="food">${t.food.map(f=>`<span>${f}</span>`).join('')}</div>
+   <h3 id="sec-tips">Tips & booking</h3>
+   <ul class="tips">${t.tips.map(x=>`<li>${x}</li>`).join('')}</ul>
+  </div>`;
+  panel.querySelector('.back').onclick=overview;
+  panel.querySelectorAll('.day').forEach(d=>d.onclick=()=>focusStop(+d.dataset.s));
+  panel.querySelectorAll('.ph').forEach(p=>p.onclick=()=>{focusStop(+p.dataset.s);const a=document.getElementById('a-'+p.dataset.k);if(a)setTimeout(()=>a.scrollIntoView({behavior:'smooth',block:'center'}),50);});
+  panel.querySelectorAll('.act a').forEach(a=>a.onclick=e=>e.stopPropagation());
+  scroller.scrollTop=0;
+}
+
+function tripActs(t){
+  const out=[];
+  (ACTS[t.id]||[]).forEach((acts,di)=>acts.forEach(a=>out.push({n:a[0],g:a[1],p:a[2],k:a[3],s:t.days[di].s,di,ph:PHOTOS[a[3]]})));
+  return out;
+}
+function priceChip(p){ if(!p) return ''; const free=/^(Free|incl|pkg|stay)/.test(p); const label=p==='pkg'?'in package':p==='stay'?'stay':p; return `<span class="price ${free?'free':''}">${label}</span>`; }
+function actsHtml(t,di){
+  const acts=(ACTS[t.id]||[])[di]||[]; if(!acts.length) return '';
+  const place=t.stops[t.days[di].s].n.replace(/\s*\(.*\)/,'');
+  return '<div class="acts">'+acts.map(a=>{
+    const k=a[3], ph=PHOTOS[k], e=encodeURIComponent;
+    return `<div class="act" id="a-${k}"><div class="pic">${ph?`<img loading="lazy" alt="${a[0]}" src="${ph.img}">`:''}</div><div>
+      <b>${a[0]}${priceChip(a[2])}</b>
+      <div class="links"><a class="g" target="_blank" rel="noopener" href="https://www.getyourguide.com/s/?q=${e(a[1])}">GetYourGuide</a><a class="a" target="_blank" rel="noopener" href="https://www.airbnb.com.au/s/${e(place)}/experiences">Airbnb</a><a class="y" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${e(a[0].replace(/\s*\(.*\)/,'')+' '+place)}">▶ YouTube</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${e(a[0].replace(/\s*\(.*\)/,'')+', '+place)}">📍 Maps</a></div>
+      ${ph?`<a class="cr" target="_blank" rel="noopener" href="${ph.page}">📷 ${ph.by||'Wikimedia Commons'}${ph.lic?' · '+ph.lic:''}</a>`:''}
+    </div></div>`;}).join('')+'</div>';
+}
+
+/* ---------- Costs (AUD estimates, Dec 2026) ---------- */
+const COSTS = {
+ thailand:{fl:[1100,1650],nights:14,room:[90,180],food:[40,70],days:15},
+ peru:{fl:[2500,3650],nights:16,room:[90,170],food:[50,80],days:17},
+ brazil:{fl:[2800,3900],nights:15,room:[110,200],food:[60,100],days:16},
+ india:{fl:[1600,2350],nights:16,room:[80,170],food:[35,60],days:17},
+ egypt:{fl:[2150,3150],nights:11,room:[90,180],food:[50,80],days:15,pkg:["Nile cruise, 3 nights (cabin, meals, guide)",600,1100]},
+ safari:{fl:[2200,3250],nights:5,room:[130,280],food:[60,100],days:6,pkg:["9-day mid-range safari incl. Lake Natron (lodges, meals, park fees, 4x4, guide)",5500,8000]},
+ china:{fl:[1700,2600],nights:16,room:[100,180],food:[50,80],days:17},
+ nz:{fl:[600,1000],nights:11,room:[160,260],food:[80,120],days:12,pkg:["Car + campervan hire (your half)",1000,1500]},
+ canada:{fl:[2400,3500],nights:16,room:[200,350],food:[90,140],days:17,pkg:["Car hire 11 days + Parks Canada pass (your half)",600,950]},
+ colombia:{fl:[3400,4550],nights:10,room:[100,180],food:[50,80],days:14},
+ ethiopia:{fl:[1800,2700],nights:4,room:[90,160],food:[40,70],days:8},
+ europe:{fl:[2600,3800],nights:19,room:[170,280],food:[70,110],days:20,pkg:["Car hire, Portugal & Spain (your half)",250,400]},
+ europe2:{fl:[2900,4150],nights:25,room:[150,250],food:[70,110],days:26,pkg:["Car hire, Dolomites & Croatia (your half)",300,500]},
+ socotra:{fl:[3050,3850],nights:1,room:[120,200],food:[50,80],days:2,pkg:["Socotra 7-day tour (guide, 4x4, camping, meals, permits, visa)",1800,3000]},
+ indonesia:{fl:[680,1100],nights:10,room:[70,150],food:[35,60],days:11,pkg:["Private driver in East Java, 4 days (your half)",250,450]},
+ antarctica:{fl:[600,1000],nights:1,room:[150,220],food:[60,90],days:2,pkg:["Ross Sea expedition cruise, ~30 days (cabin, meals, landings, helicopters)",50000,65000]},
+};
+function parseP(p){
+  if(!p || /^(Free|incl|pkg|stay)/.test(p)) return [0,0];
+  const n=(p.replace(/,/g,'').match(/\d+/g)||[]).map(Number);
+  return n.length?[n[0],n[n.length-1]]:[0,0];
+}
+function tripCost(t){
+  const c=COSTS[t.id], act=[0,0];
+  tripActs(t).forEach(a=>{ if(/optional/i.test(a.n)) return; const r=parseP(a.p); act[0]+=r[0]; act[1]+=r[1]; });
+  const stay=[c.room[0]/2*c.nights, c.room[1]/2*c.nights], food=[c.food[0]*c.days,c.food[1]*c.days], pkg=c.pkg?[c.pkg[1],c.pkg[2]]:[0,0];
+  const tot=[0,1].map(i=>c.fl[i]+stay[i]+food[i]+act[i]+pkg[i]);
+  return {c,act,stay,food,pkg,tot};
+}
+const r100=n=>Math.round(n/100)*100;
+const money=n=>'A$'+r100(n).toLocaleString('en-AU');
+const rng=a=>r100(a[0])===r100(a[1])?(a[1]===0?'Included':money(a[0])):money(a[0])+'–'+money(a[1]).slice(2);
+const k=n=>'A$'+(n>=10000?Math.round(n/1000)+'k':(Math.round(n/100)/10)+'k');
+function costHtml(t){
+  const x=tripCost(t), c=x.c;
+  return `<div class="cost">
+    <div><span>✈️ Flights (return from Sydney + internal)</span><b>${rng(c.fl)}</b></div>
+    <div><span>🏨 Stay: ${c.nights} night${c.nights>1?'s':''} × A$${c.room[0]}–${c.room[1]}/room (your half)</span><b>${rng(x.stay)}</b></div>
+    ${c.pkg?`<div><span>📦 ${c.pkg[0]}</span><b>${rng(x.pkg)}</b></div>`:''}
+    <div><span>🎟️ Activities listed below</span><b>${rng(x.act)}</b></div>
+    <div><span>🍜 Food & local transport (${c.days} days)</span><b>${rng(x.food)}</b></div>
+    <div class="tot"><span>Total per person</span><b>${rng(x.tot)}</b></div>
+    <div class="tot"><span>For you two</span><b>${rng([x.tot[0]*2,x.tot[1]*2])}</b></div>
+  </div><div class="cnote">Rough estimates as of Dec 2026 for mid-range travel, economy flights. Prices change with dates and season, so check before booking.</div>`;
+}
+
+/* ---------- Search ---------- */
+const IDX=[];
+TRIPS.forEach(t=>{
+  const add=(type,label,text,target)=>IDX.push({t,type,label,text,target,hay:(label+' '+text).toLowerCase()});
+  add('Trip',t.name,t.summary+' '+t.when,'');
+  t.stops.forEach(s=>add('Place',s.n,'',''));
+  t.days.forEach((d,di)=>add(d.d,d.p,d.t,'d-'+t.id+'-'+di));
+  tripActs(t).forEach(a=>add('Activity',a.n,(a.p||'')+' · '+t.days[a.di].d,'a-'+a.k));
+  t.highlights.forEach(h=>add('Highlight',h[0],'','sec-hl'));
+  t.food.forEach(f=>add('Food',f,'','sec-food'));
+  t.tips.forEach(x=>add('Tip',x,'','sec-tips'));
+  if(t.status) add('Travel advice',t.status[1],'','');
+});
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function hl(s,q){ const i=s.toLowerCase().indexOf(q); if(i<0) return esc(s.length>110?s.slice(0,110)+'…':s);
+  const a=Math.max(0,i-40); const pre=(a?'…':'')+s.slice(a,i), mid=s.slice(i,i+q.length), post=s.slice(i+q.length,i+q.length+70);
+  return esc(pre)+'<mark>'+esc(mid)+'</mark>'+esc(post)+(i+q.length+70<s.length?'…':''); }
+const qEl=document.getElementById('q'), qx=document.getElementById('qx');
+let lastView=null;
+function runSearch(){
+  const q=qEl.value.trim().toLowerCase(); qx.style.display=q?'block':'none';
+  if(q.length<2){ if(lastView){ lastView(); lastView=null; } return; }
+  if(!lastView){ const cur=current; lastView=()=>cur?renderTripPanel(cur):renderOverviewPanel(); }
+  const words=q.split(/\s+/);
+  const hits=IDX.filter(e=>words.every(w=>e.hay.includes(w))).slice(0,60);
+  panel.innerHTML=`<div class="pad"><div class="sub" style="margin:0 0 12px">${hits.length?hits.length+(hits.length===60?'+':'')+' results':'No results for “'+esc(q)+'”'}</div>
+    ${hits.map((h,i)=>`<button class="res" data-i="${i}"><small>${h.t.emoji} ${esc(h.t.name.split(' – ')[0])} · ${esc(h.type)}</small><span>${hl(h.label,words[0])}${h.text?'<br><small style="display:inline">'+hl(h.text,words[0])+'</small>':''}</span></button>`).join('')}</div>`;
+  panel.querySelectorAll('.res').forEach(b=>b.onclick=()=>{
+    const h=hits[+b.dataset.i]; qEl.value=''; qx.style.display='none'; lastView=null;
+    selectTrip(h.t.id);
+    if(h.target) setTimeout(()=>{ const el=document.getElementById(h.target); if(el){ const s=el.closest('.day'); if(s && s.dataset.s!=null) focusStop(+s.dataset.s); setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),60); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } },120);
+  });
+  scroller.scrollTop=0;
+}
+qEl.addEventListener('input',runSearch);
+qx.onclick=()=>{qEl.value='';runSearch();qEl.focus();};
+
+/* ---------- Flat map ---------- */
+let mode='globe'; try{ mode=localStorage.getItem('tg-mode')||'globe'; }catch(e){}
+let fmap=null, flayer=null, flabels=null;
+const flatEl=document.getElementById('flat');
+const shiftFor=t=>centroid(t)[1]< -30?360:0;
+const S=(ll,sh)=>[ll[0],ll[1]+sh];
+function curve(a,b,k){ const dy=b[0]-a[0], dx=b[1]-a[1], my=(a[0]+b[0])/2+dx*k, mx=(a[1]+b[1])/2-dy*k, pts=[];
+  for(let i=0;i<=32;i++){const s=i/32,u=1-s; pts.push([u*u*a[0]+2*u*s*my+s*s*b[0], u*u*a[1]+2*u*s*mx+s*s*b[1]]);} return pts; }
+function initFlat(){
+  if(fmap || typeof L==='undefined') return;
+  if(USE_LIVE()){
+    fmap=L.map(flatEl,{zoomControl:false,minZoom:1.5,maxZoom:18,zoomSnap:0.25,worldCopyJump:false});
+    fmap.setView([15,150],2); L.control.zoom({position:'bottomright'}).addTo(fmap);
+    L.tileLayer(ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}).addTo(fmap);
+    L.tileLayer(ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,opacity:0.9}).addTo(fmap);
+    flayer=L.layerGroup().addTo(fmap); flabels=L.layerGroup().addTo(fmap); fmap.on('zoomend',drawFlatLabels); return;
+  }
+  fmap=L.map(flatEl,{zoomControl:false,preferCanvas:false,crs:L.CRS.Simple,minZoom:0.5,maxZoom:6.5,zoomSnap:0.25,attributionControl:false,maxBounds:[[-110,-240],[110,600]],maxBoundsViscosity:0.8});
+  fmap.setView([15,150],1); L.control.zoom({position:'bottomright'}).addTo(fmap);
+  [-360,0,360].forEach(o=>L.imageOverlay(EARTH,[[-90,-180+o],[90,180+o]]).addTo(fmap));
+  const bl=L.layerGroup().addTo(fmap);
+  (B110?Promise.resolve(B110):fetch('borders50.json').then(r=>r.json())).then(g=>{
+    const segs=[]; g.features.forEach(f=>{ const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
+      polys.forEach(p=>p.forEach(ring=>{ let cur=[]; for(let i=0;i<ring.length;i++){ const c=ring[i], pr=ring[i-1];
+        if(pr && (Math.abs(c[0]-pr[0])>180 || (c[1]<-84 && pr[1]<-84))){ if(cur.length>1) segs.push(cur); cur=[]; }
+        cur.push(c); } if(cur.length>1) segs.push(cur); })); });
+    const rend=L.canvas({padding:0.5});
+    [0,360].forEach(o=>bl.addLayer(L.polyline(segs.map(s=>s.map(c=>[c[1],c[0]+o])),{renderer:rend,interactive:false,color:'#ffffff',weight:0.7,opacity:0.45})));
+    COUNTRY=g.features.map(f=>{ let best=null,area=0; const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
+      polys.forEach(p=>{ const ring=p[0]; let a=0,cx=0,cy=0; for(let i=0,j=ring.length-1;i<ring.length;j=i++){const x0=ring[j][0],y0=ring[j][1],x1=ring[i][0],y1=ring[i][1],cr=x0*y1-x1*y0;a+=cr;cx+=(x0+x1)*cr;cy+=(y0+y1)*cr;} a/=2; if(Math.abs(a)>area&&a!==0){area=Math.abs(a);best=[cy/(6*a),cx/(6*a)];} });
+      return best&&{n:f.properties.n,ll:best,a:area}; }).filter(Boolean).sort((a,b)=>b.a-a.a);
+    drawFlatLabels(); }).catch(()=>{});
+  flayer=L.layerGroup().addTo(fmap); flabels=L.layerGroup().addTo(fmap);
+  fmap.on('zoomend',drawFlatLabels);
+}
+let flatLabelData=[], COUNTRY=[];
+function drawFlatLabels(){
+  if(!fmap || !fmap._loaded) return; flabels.clearLayers(); const shown=[];
+  flatLabelData.forEach(l=>{ const p=fmap.latLngToContainerPoint(l.ll); if(!l.force && shown.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<l.gap)) return; shown.push(p);
+    flabels.addLayer(L.marker(l.ll,{interactive:false,icon:L.divIcon({className:'flab'+(l.big?' big':''),html:`<span style="color:${l.c||'#fff'}">${esc(l.text)}</span>`,iconSize:null,iconAnchor:[-8,8]})})); });
+  const z=fmap.getZoom(); if(USE_LIVE() || z<2.5) return;
+  const view=fmap.getBounds().pad(0.1), lim=z>=4?60:z>=3?30:14; let n=0;
+  for(const c of COUNTRY){ if(n>=lim) break; for(const o of [0,360]){ const ll=[c.ll[0],c.ll[1]+o]; if(!view.contains(ll)) continue;
+    const p=fmap.latLngToContainerPoint(ll); if(shown.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<70)) continue; shown.push(p); n++;
+    flabels.addLayer(L.marker(ll,{interactive:false,icon:L.divIcon({className:'clab',html:esc(c.n),iconSize:null,iconAnchor:[0,6]})})); } }
+}
+function dot(ll,color,r,tip,onclick){ const m=L.circleMarker(ll,{radius:r,color:'#000',weight:1,fillColor:color,fillOpacity:1}); if(tip) m.bindTooltip(tip,{direction:'top'}); if(onclick) m.on('click',onclick); flayer.addLayer(m); }
+function line(pts,color,w,op,cls){ flayer.addLayer(L.polyline(pts,{color,weight:w,opacity:op,className:cls||'',interactive:false})); }
+function drawFlat(fly){
+  if(mode!=='map') return; initFlat(); if(!fmap) return;
+  flayer.clearLayers(); flatLabelData=[];
+  if(!current){
+    TRIPS.forEach(t=>{ const sh=shiftFor(t), f=S(t.stops[t.route[0]].ll,sh);
+      line(curve(HOME.ll,f,0.15),t.color,1.5,0.6,'flow');
+      t.stops.forEach((s,i)=>dot(S(s.ll,sh),t.color,4.5,`${t.emoji} ${t.name}<br>${s.n}`,()=>selectTrip(t.id)));
+      const c=centroid(t); flatLabelData.push({ll:[c[0],c[1]+sh],text:t.name.split(' – ')[0],c:t.color,gap:70,big:1}); });
+    WISH.forEach(w=>{ const ll=[w.ll[0],w.ll[1]+(w.ll[1]<-30?360:0)]; dot(ll,'#888',5,'🚫 '+w.n+' ('+w.st+')'); flatLabelData.push({ll,text:w.n.split(',')[0]+' (closed)',c:'#bbb',gap:60}); });
+    dot(HOME.ll,'#fff',6,'🏠 Sydney'); flatLabelData.unshift({ll:HOME.ll,text:'Sydney',force:1,gap:0});
+    if(fly) fmap.flyToBounds([[-50,10],[70,330]],{duration:1});
+  } else {
+    const t=current, sh=shiftFor(t), order=[]; t.route.forEach(i=>{if(!order.includes(i))order.push(i);});
+    const f=S(t.stops[t.route[0]].ll,sh), l=S(t.stops[t.route[t.route.length-1]].ll,sh);
+    line(curve(HOME.ll,f,0.15),'#fff',1.2,0.5,'flow'); line(curve(l,HOME.ll,0.15),'#fff',1.2,0.5,'flow');
+    for(let k=0;k<t.route.length-1;k++){ const a=S(t.stops[t.route[k]].ll,sh), b=S(t.stops[t.route[k+1]].ll,sh); line(curve(a,b,0.2),t.color,3,0.95,'flow'); }
+    dot(HOME.ll,'#fff',5,'🏠 Sydney');
+    t.stops.forEach((s,i)=>{ const on=activeStop===i; dot(S(s.ll,sh),on?'#fff':t.color,on?8:6,s.n,()=>focusStop(i));
+      flatLabelData.push({ll:S(s.ll,sh),text:(order.indexOf(i)+1)+'. '+s.n,gap:55,force:on}); });
+    flatLabelData.sort((a,b)=>(b.force?1:0)-(a.force?1:0));
+    if(fly){ if(activeStop!=null){ const s=t.stops[activeStop]; fmap.flyTo(S(s.ll,sh),Math.max(fmap.getZoom(),USE_LIVE()?11:5),{duration:1}); }
+      else fmap.flyToBounds(t.stops.map(s=>S(s.ll,sh)),{padding:[50,50],maxZoom:USE_LIVE()?12:6,duration:1}); }
+  }
+  setTimeout(drawFlatLabels, fly?1100:0);
+}
+function setMode(m){
+  if(m==='map' && LIVE && liveOK===null){ liveTest.then(()=>setMode(m)); return; }
+  mode=m; try{localStorage.setItem('tg-mode',m);}catch(e){}
+  document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  const isMap=m==='map';
+  flatEl.style.display=isMap?'block':'none'; el.style.visibility=isMap?'hidden':'visible';
+  try{ isMap?world.pauseAnimation():world.resumeAnimation(); }catch(e){}
+  if(!isMap && current){ setTimeout(()=>{ curAlt=world.pointOfView().altitude; rescale(); },50); }
+  if(isMap){ initFlat(); if(fmap){ fmap.invalidateSize(); drawFlat(true); } }
+}
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+{ const sc=document.getElementById('spinchk'); sc.checked=spinOn; sc.onchange=()=>{ spinOn=sc.checked; try{localStorage.setItem('tg-spin',spinOn?'1':'0');}catch(e){} clearTimeout(spinT); controls.autoRotate=canSpin(); }; }
+{ const _sel=selectTrip, _ov=overview, _fs=focusStop;
+  selectTrip=function(id){ _sel(id); drawFlat(true); };
+  overview=function(){ _ov(); drawFlat(true); };
+  focusStop=function(i){ _fs(i); drawFlat(true); }; }
+window.addEventListener('resize',()=>{ if(fmap) fmap.invalidateSize(); });
+
+/* ---------- Start ---------- */
+let startId=''; try{startId=location.hash.slice(1);}catch(e){}
+setMode(mode);
+overview();
+if(startId && TRIPS.find(t=>t.id===startId)) setTimeout(()=>selectTrip(startId),400);
+</script>
+</body>
+</html>
