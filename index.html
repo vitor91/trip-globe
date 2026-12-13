@@ -940,7 +940,7 @@ function openAct(di,ai){ focusAct(di,ai); const a=(ACTS[current.id]||[])[di]; co
 function focusAct(di,ai){
   if(!current) return; const a=(ACTS[current.id]||[])[di][ai]; if(!a) return;
   const s=current.days[di].s, ll=a[4]||current.stops[s].ll;
-  const tA=(typeof USE_LIVE==='function'&&USE_LIVE())?0.012:0.09;
+  const tA=(typeof USE_LIVE==='function'&&USE_LIVE())?0.0102:0.025;
   activeStop=s; activeAct={ll,n:a[0]}; forceAlt=tA; curAlt=tA; drawTrip(); pauseSpin(); world.pointRadius(d=>d.r*sc()); world.pointAltitude(d=>(d.alt||0.012)*sc()); world.labelAltitude(()=>0.013*sc()); world.arcStroke(d=>d.w*sc());
   world.pointOfView({lat:ll[0],lng:ll[1],altitude:tA},1600);
   setTimeout(rescale,1700);
@@ -967,7 +967,7 @@ function focusStop(i){
   if(!current) return;
   activeAct=null; forceAlt=null; activeStop=i; drawTrip(); pauseSpin();
   const s=current.stops[i];
-  world.pointOfView({lat:s.ll[0],lng:s.ll[1],altitude:0.45},1200);
+  world.pointOfView({lat:s.ll[0],lng:s.ll[1],altitude:0.2},1200);
   setTimeout(rescale,1300);
   document.querySelectorAll('.day').forEach(d=>d.classList.toggle('on',+d.dataset.s===i));
   const first=document.querySelector(`.day[data-s="${i}"]`);
@@ -1156,7 +1156,7 @@ function initFlat(){
     L.tileLayer(ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,opacity:0.9}).addTo(fmap);
     flayer=L.layerGroup().addTo(fmap); flabels=L.layerGroup().addTo(fmap); fmap.on('zoomend',drawFlatLabels); return;
   }
-  fmap=L.map(flatEl,{zoomControl:false,preferCanvas:false,crs:L.CRS.Simple,minZoom:0.5,maxZoom:12,zoomSnap:0.25,attributionControl:false,maxBounds:[[-110,-240],[110,600]],maxBoundsViscosity:0.8});
+  fmap=L.map(flatEl,{zoomControl:false,preferCanvas:false,crs:L.CRS.Simple,minZoom:0.5,maxZoom:14,zoomSnap:0.25,attributionControl:false,maxBounds:[[-110,-240],[110,600]],maxBoundsViscosity:0.8});
   fmap.setView([15,150],1); L.control.zoom({position:'bottomright'}).addTo(fmap);
   [-360,0,360].forEach(o=>L.imageOverlay(EARTH,[[-90,-180+o],[90,180+o]]).addTo(fmap));
   const bl=L.layerGroup().addTo(fmap);
@@ -1210,8 +1210,8 @@ function drawFlat(fly){
     t.stops.forEach((s,i)=>{ if(i===activeStop) return; const h=L.circleMarker(S(s.ll,sh),{radius:13,stroke:false,fillColor:'#fff',fillOpacity:0.01}); if(!('ontouchstart' in window)) h.bindTooltip(s.n,{direction:'top'}); h.on('click',e=>{ L.DomEvent.stop(e); focusStop(i); }); flayer.addLayer(h); });
     if(activeAct){ const al=S(activeAct.ll,sh); flayer.addLayer(L.circleMarker(al,{radius:9,color:'#000',weight:2,fillColor:'#ffe08a',fillOpacity:1,interactive:false})); flatLabelData.unshift({ll:al,text:activeAct.n,force:1,gap:0,c:'#ffe08a',big:1}); }
     flatLabelData.sort((a,b)=>(b.force?1:0)-(a.force?1:0));
-    if(fly && activeAct){ fmap.flyTo(S(activeAct.ll,sh),USE_LIVE()?16:11,{duration:1.2}); }
-    else if(fly){ if(activeStop!=null){ const s=t.stops[activeStop]; fmap.flyTo(S(s.ll,sh),Math.max(fmap.getZoom(),USE_LIVE()?13:8),{duration:1}); }
+    if(fly && activeAct){ fmap.flyTo(S(activeAct.ll,sh),USE_LIVE()?17:13,{duration:1.2}); }
+    else if(fly){ if(activeStop!=null){ const s=t.stops[activeStop]; fmap.flyTo(S(s.ll,sh),Math.max(fmap.getZoom(),USE_LIVE()?14:9),{duration:1}); }
       else fmap.flyToBounds(t.stops.map(s=>S(s.ll,sh)),{padding:[50,50],maxZoom:USE_LIVE()?12:6,duration:1}); }
   }
   setTimeout(drawFlatLabels, fly?1100:0);
