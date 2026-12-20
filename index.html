@@ -1018,7 +1018,8 @@ function renderTripPanel(t){
    <h3>Itinerary · tap a day or activity</h3>
    <div class="tl">${t.days.map((d,di)=>`<div class="day" id="d-${t.id}-${di}" data-s="${d.s}"><div class="dl">${d.d}</div><div class="dp">${d.p}</div><div class="dt">${d.t}</div>${actsHtml(t,di)}</div>`).join('')}</div>
    <h3 id="sec-food">Food to try</h3>
-   <div class="food">${t.food.map(f=>`<span>${f}</span>`).join('')}</div>
+   <div class="cnote" style="margin:-4px 0 8px">🟢 not spicy · 🌶️ spicy · 🌶️🌶️ very spicy</div>
+   <div class="food">${t.food.map(f=>`<span>${f} ${spiceIcon(f)}</span>`).join('')}</div>
    <h3 id="sec-tips">Tips & booking</h3>
    <ul class="tips">${t.tips.map(x=>`<li>${x}</li>`).join('')}</ul>
   </div>`;
@@ -1048,6 +1049,8 @@ function actsHtml(t,di){
     </div></div>`;}).join('')+'</div>';
 }
 
+const SPICE={"Nam prik noom": 2, "Gaeng som": 2, "Laal maas": 2, "Sichuan hotpot": 2, "Mapo tofu": 2, "Dan dan noodles": 2, "Bebek betutu": 2, "Doro wat": 2, "Khao soi": 1, "Sai oua sausage": 1, "Khantoke dinner": 1, "Ceviche": 1, "Ají de gallina": 1, "Anticuchos": 1, "Salteñas": 1, "Tacacá": 1, "Butter chicken": 1, "Thali": 1, "Kachori sabzi (Varanasi breakfast)": 1, "Dal baati churma": 1, "Koshari": 1, "Mishkaki skewers": 1, "Urojo soup": 1, "Octopus curry": 1, "Lanzhou beef noodles": 1, "Guilin rice noodles": 1, "Beer fish (Yangshuo)": 1, "Babi guling": 1, "Sate lilit": 1, "Nasi campur": 1, "Rujak": 1, "Nasi pecel": 1, "Injera & shiro": 1, "Tibs": 1, "Kitfo": 1, "Goat curry": 1};
+const spiceIcon=f=>SPICE[f]===2?'🌶️🌶️':SPICE[f]===1?'🌶️':'🟢';
 /* ---------- Costs (AUD estimates, Dec 2026) ---------- */
 const COSTS = {
  thailand:{fl:[1100,1650],nights:14,room:[90,180],food:[40,70],days:15},
